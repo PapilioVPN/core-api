@@ -2,6 +2,7 @@
 
 from dishka import Provider, Scope, provide
 
+from src.apps.core.system.info.app.interfaces import readers
 from src.apps.core.system.info.app.interfaces import services as contracts
 from src.apps.core.system.info.app.services.network import NetworkService
 from src.apps.core.system.info.app.services.processes import ProcessService
@@ -20,11 +21,21 @@ from src.apps.core.system.info.infra.sys.storage import DiskReader
 class InfoInfraProvider(Provider):
     scope = Scope.APP
 
-    resources = provide(SystemResourcesReader, scope=Scope.APP)
-    disks = provide(DiskReader, scope=Scope.APP)
-    network = provide(NetworkReader, scope=Scope.APP)
-    processes = provide(ProcessReader, scope=Scope.APP)
-    sensors = provide(SensorReader, scope=Scope.APP)
+    resources = provide(
+        SystemResourcesReader,
+        provides=readers.ISystemResourcesReader,
+        scope=Scope.APP,
+    )
+    disks = provide(DiskReader, provides=readers.IDiskReader, scope=Scope.APP)
+    network = provide(
+        NetworkReader, provides=readers.INetworkReader, scope=Scope.APP
+    )
+    processes = provide(
+        ProcessReader, provides=readers.IProcessReader, scope=Scope.APP
+    )
+    sensors = provide(
+        SensorReader, provides=readers.ISensorReader, scope=Scope.APP
+    )
 
 
 class InfoServicesProvider(Provider):

@@ -3,6 +3,7 @@
 from dishka import Provider, Scope, provide
 
 from src.apps.core.system.health.app.interfaces import health as contracts
+from src.apps.core.system.health.app.interfaces import probes
 from src.apps.core.system.health.app.services.pg import PostgresHealthService
 from src.apps.core.system.health.app.services.public import PublicHealthService
 from src.apps.core.system.health.app.services.redis import RedisHealthService
@@ -13,8 +14,10 @@ from src.apps.core.system.health.infra.ping.redis import RedisPing
 class HealthInfraProvider(Provider):
     scope = Scope.APP
 
-    postgres = provide(PostgresPing, scope=Scope.APP)
-    redis = provide(RedisPing, scope=Scope.APP)
+    postgres = provide(
+        PostgresPing, provides=probes.IPostgresProbe, scope=Scope.APP
+    )
+    redis = provide(RedisPing, provides=probes.IRedisProbe, scope=Scope.APP)
 
 
 class HealthServicesProvider(Provider):

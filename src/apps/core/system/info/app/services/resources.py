@@ -4,6 +4,9 @@ from anyio import to_thread
 
 from src.apps.core.system.health.app.services.measurement import Measurement
 from src.apps.core.system.health.domain.models.services import MeasuredResult
+from src.apps.core.system.info.app.interfaces.readers import (
+    ISystemResourcesReader,
+)
 from src.apps.core.system.info.domain.models.resources import (
     CoreCpuUsage,
     CpuInfo,
@@ -14,13 +17,10 @@ from src.apps.core.system.info.domain.models.resources import (
     SwapInfo,
     UserSession,
 )
-from src.apps.core.system.info.infra.sys.resources import (
-    SystemResourcesReader,
-)
 
 
 class SystemResourcesService:
-    def __init__(self, reader: SystemResourcesReader) -> None:
+    def __init__(self, reader: ISystemResourcesReader) -> None:
         """Bind the focused reader and native thread execution.
 
         Args:

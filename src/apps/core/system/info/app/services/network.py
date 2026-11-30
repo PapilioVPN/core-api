@@ -4,15 +4,15 @@ from anyio import to_thread
 
 from src.apps.core.system.health.app.services.measurement import Measurement
 from src.apps.core.system.health.domain.models.services import MeasuredResult
+from src.apps.core.system.info.app.interfaces.readers import INetworkReader
 from src.apps.core.system.info.domain.models.network import (
     NetworkInterface,
     NetworkIoCounters,
 )
-from src.apps.core.system.info.infra.sys.network import NetworkReader
 
 
 class NetworkService:
-    def __init__(self, reader: NetworkReader) -> None:
+    def __init__(self, reader: INetworkReader) -> None:
         """Bind the focused reader and native thread execution.
 
         Args:

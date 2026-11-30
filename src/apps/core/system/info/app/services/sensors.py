@@ -4,16 +4,16 @@ from anyio import to_thread
 
 from src.apps.core.system.health.app.services.measurement import Measurement
 from src.apps.core.system.health.domain.models.services import MeasuredResult
+from src.apps.core.system.info.app.interfaces.readers import ISensorReader
 from src.apps.core.system.info.domain.models.sensors import (
     BatteryInfo,
     FanSpeed,
     Temperature,
 )
-from src.apps.core.system.info.infra.sys.sensors import SensorReader
 
 
 class SensorService:
-    def __init__(self, reader: SensorReader) -> None:
+    def __init__(self, reader: ISensorReader) -> None:
         """Bind the focused reader and native thread execution.
 
         Args:

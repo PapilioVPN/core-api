@@ -7,16 +7,16 @@ from anyio import to_thread
 
 from src.apps.core.system.health.app.services.measurement import Measurement
 from src.apps.core.system.health.domain.models.services import MeasuredResult
+from src.apps.core.system.info.app.interfaces.readers import IDiskReader
 from src.apps.core.system.info.domain.models.storage import (
     DiskIoCounters,
     DiskPartition,
     DiskUsage,
 )
-from src.apps.core.system.info.infra.sys.storage import DiskReader
 
 
 class DiskService:
-    def __init__(self, reader: DiskReader) -> None:
+    def __init__(self, reader: IDiskReader) -> None:
         """Bind the focused reader and native thread execution.
 
         Args:

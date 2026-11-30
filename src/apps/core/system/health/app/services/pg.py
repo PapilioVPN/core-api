@@ -1,14 +1,14 @@
 """Measured PostgreSQL health operations on the client's owning loop."""
 
 from src.apps.core.system.health.app.helper.mappers import HealthMapper
+from src.apps.core.system.health.app.interfaces.probes import IPostgresProbe
 from src.apps.core.system.health.app.services.measurement import Measurement
 from src.apps.core.system.health.domain.models.pg import PostgresServerTime
 from src.apps.core.system.health.domain.models.services import HealthResult
-from src.apps.core.system.health.infra.ping.pg import PostgresPing
 
 
 class PostgresHealthService:
-    def __init__(self, postgres: PostgresPing) -> None:
+    def __init__(self, postgres: IPostgresProbe) -> None:
         """Bind the PostgreSQL reader.
 
         Args:

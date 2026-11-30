@@ -1,13 +1,13 @@
 """Measured Redis health operations on the client's owning loop."""
 
 from src.apps.core.system.health.app.helper.mappers import HealthMapper
+from src.apps.core.system.health.app.interfaces.probes import IRedisProbe
 from src.apps.core.system.health.app.services.measurement import Measurement
 from src.apps.core.system.health.domain.models.services import HealthResult
-from src.apps.core.system.health.infra.ping.redis import RedisPing
 
 
 class RedisHealthService:
-    def __init__(self, redis: RedisPing) -> None:
+    def __init__(self, redis: IRedisProbe) -> None:
         """Bind the native async probe.
 
         Args:
