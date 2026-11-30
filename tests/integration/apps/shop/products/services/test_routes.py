@@ -10,9 +10,7 @@ from httpx import AsyncClient
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
-from src.apps.core.access.users.app.interfaces.writes import (
-    IUserCreateService,
-)
+from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
 from src.apps.core.access.users.domain.dtos.crud import UserCreate
 
 pytestmark = pytest.mark.integration

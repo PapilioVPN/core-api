@@ -9,9 +9,7 @@ from httpx import AsyncClient
 
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
-from src.apps.core.access.users.app.interfaces.writes import (
-    IUserCreateService,
-)
+from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
 from src.apps.core.access.users.domain.dtos.crud import UserCreate
 from src.apps.shop.products.catalogs.app.interfaces.services import (
     ICatalogService,
@@ -165,9 +163,30 @@ async def test_catalogs(app: FastAPI, client: AsyncClient) -> None:
     status = next(
         item for item in page["meta"]["filters"] if item["key"] == "status"
     )
+    assert status["type"] == "checkbox"
+    facets = {item["key"]: item for item in page["meta"]["filters"]}
+    assert facets["service_id"]["type"] == "checkbox"
+    assert facets["is_unlimited"]["type"] == "radio"
+    assert facets["has_expiry"]["type"] == "radio"
     assert {item["id"]: item["count"] for item in status["options"]} == {
         "draft": 1,
         "published": 1,
+    }
+    multiple = await client.get(
+        url,
+        params=[
+            ("q", "Catalog VPN"),
+            ("service_id", service["id"]),
+            ("service_id", 2**63 - 1),
+            ("status", "published"),
+            ("status", "draft"),
+        ],
+        headers=headers,
+    )
+    assert multiple.status_code == 200, multiple.text
+    assert {item["id"] for item in multiple.json()["data"]} == {
+        first["id"],
+        second["id"],
     }
 
     changed = await client.patch(path, json={"volume": None}, headers=headers)
