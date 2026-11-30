@@ -3,18 +3,18 @@
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import Checks
 
+from src.apps.shop.products.volume_ranges.app.interfaces.repositories import (
+    IPublicRangeReader,
+)
 from src.apps.shop.products.volume_ranges.domain.models.db import (
     VolumeRangeModel,
-)
-from src.apps.shop.products.volume_ranges.infra.pg.repositories.public import (
-    PublicRangeReader,
 )
 
 
 class PublicRangeReaderService(Checks[PagedType[VolumeRangeModel]]):
     entity = "Service"
 
-    def __init__(self, reader: PublicRangeReader) -> None:
+    def __init__(self, reader: IPublicRangeReader) -> None:
         """Bind the request's public range reader."""
         self.reader = reader
 

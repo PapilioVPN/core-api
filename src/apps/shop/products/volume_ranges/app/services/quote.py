@@ -2,6 +2,9 @@
 
 from papilio.tools.checks import Checks
 
+from src.apps.shop.products.volume_ranges.app.interfaces.repositories import (
+    IQuoteReader,
+)
 from src.apps.shop.products.volume_ranges.app.validators.price import price_for
 from src.apps.shop.products.volume_ranges.app.validators.quote import (
     validate_quote,
@@ -11,15 +14,12 @@ from src.apps.shop.products.volume_ranges.domain.models.db import (
     VolumeRangeModel,
 )
 from src.apps.shop.products.volume_ranges.domain.models.quote import RangeQuote
-from src.apps.shop.products.volume_ranges.infra.pg.repositories.quote import (
-    QuoteReader,
-)
 
 
 class QuoteService(Checks[VolumeRangeModel]):
     entity = "VolumeRange"
 
-    def __init__(self, reader: QuoteReader) -> None:
+    def __init__(self, reader: IQuoteReader) -> None:
         """Bind the request's quote reader."""
         self.reader = reader
 

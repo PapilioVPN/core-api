@@ -5,6 +5,9 @@ from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 from papilio.types.constants import INT64_MAX
 
+from src.apps.shop.products.volume_ranges.app.interfaces.repositories import (
+    IVolumeRangeRepository,
+)
 from src.apps.shop.products.volume_ranges.domain.dtos.ranges import (
     RangeList,
     RangeWrite,
@@ -12,15 +15,12 @@ from src.apps.shop.products.volume_ranges.domain.dtos.ranges import (
 from src.apps.shop.products.volume_ranges.domain.models.db import (
     VolumeRangeModel,
 )
-from src.apps.shop.products.volume_ranges.infra.pg.repositories.crud import (
-    VolumeRangeRepository,
-)
 
 
 class VolumeRangeService(IDChecks[VolumeRangeModel]):
     entity = "VolumeRange"
 
-    def __init__(self, repo: VolumeRangeRepository) -> None:
+    def __init__(self, repo: IVolumeRangeRepository) -> None:
         """Bind the current request's range repository."""
         self.repo = repo
 

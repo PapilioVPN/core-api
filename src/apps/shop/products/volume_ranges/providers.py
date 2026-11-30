@@ -10,6 +10,11 @@ from src.apps.shop.products.volume_ranges.app.interfaces.reads import (
     IPublicRangeReaderService,
     IQuoteService,
 )
+from src.apps.shop.products.volume_ranges.app.interfaces.repositories import (
+    IPublicRangeReader,
+    IQuoteReader,
+    IVolumeRangeRepository,
+)
 from src.apps.shop.products.volume_ranges.app.interfaces.services import (
     IVolumeRangeService,
 )
@@ -40,15 +45,15 @@ from src.apps.shop.products.volume_ranges.infra.pg.repositories.quote import (
 class RangeProvider(Provider):
     scope = Scope.REQUEST
 
-    repo = provide(VolumeRangeRepository)
+    repo = provide(VolumeRangeRepository, provides=IVolumeRangeRepository)
     service = provide(VolumeRangeService, provides=IVolumeRangeService)
     create_command = provide(RangeCreateService, provides=IRangeCreateService)
     replace_command = provide(
         RangeReplaceService, provides=IRangeReplaceService
     )
-    public_reader = provide(PublicRangeReader)
+    public_reader = provide(PublicRangeReader, provides=IPublicRangeReader)
     public = provide(
         PublicRangeReaderService, provides=IPublicRangeReaderService
     )
-    quote_reader = provide(QuoteReader)
+    quote_reader = provide(QuoteReader, provides=IQuoteReader)
     quote = provide(QuoteService, provides=IQuoteService)
