@@ -2,14 +2,16 @@
 
 from papilio.schemas.results import PagedType
 
+from src.apps.shop.customers.profiles.app.interfaces.repositories import (
+    ICustomerRepository,
+)
 from src.apps.shop.customers.profiles.domain.models.db import CustomerModel
 
 from ...domain.dtos.search import ProfileSearch
-from ...infra.pg.repositories.crud import CustomerRepository
 
 
 class ProfileSearchService:
-    def __init__(self, repo: CustomerRepository) -> None:
+    def __init__(self, repo: ICustomerRepository) -> None:
         """Bind panel search to the current request.
 
         Args:

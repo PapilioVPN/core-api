@@ -7,6 +7,9 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
+from src.apps.shop.customers.groups.app.interfaces.repositories import (
+    ICustomerGroupRepository,
+)
 from src.apps.shop.customers.groups.domain.dtos.crud import (
     GroupCreate,
     GroupList,
@@ -14,13 +17,11 @@ from src.apps.shop.customers.groups.domain.dtos.crud import (
 )
 from src.apps.shop.customers.groups.domain.models.db import CustomerGroupModel
 
-from ...infra.pg.repositories.crud import CustomerGroupRepository
-
 
 class CustomerGroupService(IDChecks[CustomerGroupModel]):
     entity = "CustomerGroup"
 
-    def __init__(self, repo: CustomerGroupRepository) -> None:
+    def __init__(self, repo: ICustomerGroupRepository) -> None:
         """Bind the request's group repository.
 
         Args:

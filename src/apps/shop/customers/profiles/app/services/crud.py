@@ -5,19 +5,20 @@ from collections.abc import Sequence
 from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import IDChecks
 
+from src.apps.shop.customers.profiles.app.interfaces.repositories import (
+    ICustomerRepository,
+)
 from src.apps.shop.customers.profiles.domain.dtos.profile import (
     ProfileCreate,
     ProfileUpdate,
 )
 from src.apps.shop.customers.profiles.domain.models.db import CustomerModel
 
-from ...infra.pg.repositories.crud import CustomerRepository
-
 
 class CustomerService(IDChecks[CustomerModel]):
     entity = "Customer"
 
-    def __init__(self, repo: CustomerRepository) -> None:
+    def __init__(self, repo: ICustomerRepository) -> None:
         """Bind the request's customer repository.
 
         Args:
