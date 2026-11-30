@@ -2,9 +2,14 @@
 
 from typing import Protocol
 
+from src.apps.finance.card_gateway.payments.domain.models.db import (
+    PaymentModel,
+)
+from src.apps.finance.card_gateway.payments.domain.models.detail import (
+    PaymentDetails,
+)
+
 from ...domain.dtos.paid import PaidDelivery, PaidTransfer
-from ...domain.models.records import PaymentModel
-from ...domain.results.records import PaymentDetails
 
 
 class IPaymentService(Protocol):

@@ -29,27 +29,27 @@ from src.apps.finance.card_gateway.gateways.app.interfaces.configs import (
 from src.apps.finance.card_gateway.gateways.domain.dtos.configs import (
     VarizaConfig,
 )
-from src.apps.finance.card_gateway.gateways.domain.enums.records import (
+from src.apps.finance.card_gateway.gateways.domain.enums.kind import (
     GatewayKind,
 )
-from src.apps.finance.card_gateway.gateways.domain.models.configs import (
+from src.apps.finance.card_gateway.gateways.domain.models.db import (
     ConfigModel,
-)
-from src.apps.finance.card_gateway.gateways.domain.models.records import (
     GatewayModel,
 )
 from src.apps.finance.card_gateway.gateways.infra.pg.repositories.crud import (
     GatewayRepository,
 )
 from src.apps.finance.card_gateway.payments.app.interfaces.link import (
-    ICreateLinkCommand,
+    ICreateLinkService,
 )
-from src.apps.finance.card_gateway.payments.domain.models.records import (
+from src.apps.finance.card_gateway.payments.domain.enums.failure import (
+    LinkFailure,
+)
+from src.apps.finance.card_gateway.payments.domain.models.db import (
     PaymentModel,
 )
-from src.apps.finance.card_gateway.payments.domain.results.link import (
+from src.apps.finance.card_gateway.payments.domain.models.link import (
     Link,
-    LinkFailure,
     LinkResult,
 )
 from src.apps.finance.card_gateway.payments.infra.pg.repositories.crud import (
@@ -112,7 +112,7 @@ async def test_create_and_reuse_link(
     payment: tuple[AsyncContainer, int], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     container, id = payment
-    command = await container.get(ICreateLinkCommand)
+    command = await container.get(ICreateLinkService)
     started, resume = Event(), Event()
     expiry = utc_now() + timedelta(minutes=30)
     slug = "issued-link"
@@ -197,7 +197,7 @@ async def test_creation_outcome_controls_next_attempt(
     calls: int,
 ) -> None:
     container, id = payment
-    command = await container.get(ICreateLinkCommand)
+    command = await container.get(ICreateLinkService)
     sent = 0
 
     def respond(request: Request) -> Response:
@@ -221,7 +221,7 @@ async def test_invalid_amount_and_expired_link_skip_variza(
     payment: tuple[AsyncContainer, int], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     container, id = payment
-    command = await container.get(ICreateLinkCommand)
+    command = await container.get(ICreateLinkService)
 
     def respond(request: Request) -> Response:
         pytest.fail("Unexpected Variza request")

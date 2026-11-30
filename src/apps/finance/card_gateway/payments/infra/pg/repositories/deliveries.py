@@ -6,7 +6,10 @@ from papilio.infra.db.repositories.backends.postgresql import (
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col
 
-from ....domain.models.deliveries import DeliveryModel
+from src.apps.finance.card_gateway.payments.domain.models.db import (
+    DeliveryModel,
+)
+
 from ..tables import CardGatewayDeliveryTable
 
 

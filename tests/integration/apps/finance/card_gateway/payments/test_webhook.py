@@ -19,18 +19,6 @@ from papilio_tasks.apps.outbox import OutboxWriter
 from pydantic import SecretStr
 from sqlalchemy import select
 from sqlmodel import col
-from src.apps.finance.card_gateway.gateways.domain.enums.records import (
-    GatewayKind,
-)
-from src.apps.finance.card_gateway.gateways.domain.models.configs import (
-    ConfigModel,
-)
-from src.apps.finance.card_gateway.gateways.domain.models.records import (
-    GatewayModel,
-)
-from src.apps.finance.card_gateway.payments.domain.models.records import (
-    PaymentModel,
-)
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
 from src.apps.core.access.auth.domain.models.identity import AdminIdentity
@@ -44,8 +32,18 @@ from src.apps.finance.card_gateway.gateways.app.interfaces.configs import (
 from src.apps.finance.card_gateway.gateways.domain.dtos.configs import (
     VarizaConfig,
 )
+from src.apps.finance.card_gateway.gateways.domain.enums.kind import (
+    GatewayKind,
+)
+from src.apps.finance.card_gateway.gateways.domain.models.db import (
+    ConfigModel,
+    GatewayModel,
+)
 from src.apps.finance.card_gateway.gateways.infra.pg.repositories.crud import (
     GatewayRepository,
+)
+from src.apps.finance.card_gateway.payments.domain.models.db import (
+    PaymentModel,
 )
 from src.apps.finance.card_gateway.payments.infra.pg.repositories.crud import (
     PaymentRepository,

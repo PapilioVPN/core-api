@@ -2,8 +2,8 @@
 
 from typing import Protocol
 
-from ...domain.models.records import PaymentModel
-from ...domain.results.link import ProviderLink
+from src.apps.finance.ipg.payments.domain.models.db import PaymentModel
+from src.apps.finance.ipg.payments.domain.models.link import ProviderLink
 
 
 class IPaymentService(Protocol):

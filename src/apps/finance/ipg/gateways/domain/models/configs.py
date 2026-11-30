@@ -1,13 +1,12 @@
-"""Stored, encrypted provider configuration keyed by provider kind."""
+"""Merchant credentials for a selected gateway."""
 
-from papilio.infra.db.dialects.postgresql import JSONBField
-from papilio.infra.db.schema.entity import PersistenceEntity
-from papilio.infra.db.schema.fields import EnumField
-from pydantic import JsonValue
+from dataclasses import dataclass, field
 
-from ..enums.records import GatewayKind
+from pydantic import SecretStr
 
 
-class ConfigModel(PersistenceEntity):
-    key: GatewayKind = EnumField(GatewayKind, length=32, unique=True)
-    config: dict[str, JsonValue] = JSONBField()
+@dataclass(frozen=True, slots=True)
+class Merchant:
+    gateway_id: int
+    id: SecretStr
+    token: str = field(repr=False)

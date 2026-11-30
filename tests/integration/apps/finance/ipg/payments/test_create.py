@@ -14,10 +14,6 @@ from httpx import AsyncClient
 from papilio.infra.db.uow import PGUnitOfWork, UnitOfWork
 from payment_gateways_sdk import NetworkError
 from sqlalchemy import select
-from src.apps.finance.ipg.gateways.domain.enums.records import GatewayKind
-from src.apps.finance.ipg.payments.domain.dtos.records import PaymentCreate
-from src.apps.finance.ipg.payments.domain.enums.records import LinkStatus
-from src.apps.finance.ipg.payments.domain.results.verify import VerifyBatch
 from taskiq.receiver import Receiver
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
@@ -25,11 +21,14 @@ from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
+from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
 from src.apps.finance.ipg.payments.app.interfaces.create import (
-    ICreatePaymentCommand,
+    ICreatePaymentService,
 )
 from src.apps.finance.ipg.payments.app.pipelines.verify import VerifyPipeline
+from src.apps.finance.ipg.payments.domain.dtos.create import PaymentCreate
 from src.apps.finance.ipg.payments.domain.dtos.verify import VerifyPolicy
+from src.apps.finance.ipg.payments.domain.enums.status import LinkStatus
 from src.apps.finance.ipg.payments.infra.broker.config import BrokerConfig
 from src.apps.finance.ipg.payments.infra.pg.repositories.crud import (
     PaymentRepository,
@@ -106,9 +105,14 @@ async def test_create_and_verify_ipg_payment(
             assert payload["description"] == data.description
             assert payload[callback] == str(data.callback_url)
             metadata = cast(dict[str, object], payload.get("metadata", {}))
-            order_ids.append(
-                str(payload.get("orderId") or metadata["order_id"])
-            )
+            order_id = str(payload.get("orderId") or metadata["order_id"])
+            order_ids.append(order_id)
+            async with container() as scope:
+                payments = await scope.get(PaymentRepository)
+                payment = await payments.get_by_id(int(order_id))
+            assert payment is not None and payment.status is LinkStatus.ISSUING
+            assert payment.amount == data.amount
+            assert UnitOfWork.current() is None
             if len(order_ids) == 2:
                 raise NetworkError("Fixture lost redirect response")
             token = reference if len(order_ids) == 1 else callback_ref
@@ -145,7 +149,7 @@ async def test_create_and_verify_ipg_payment(
         provider,
     )
     container = cast(AsyncContainer, app.state.dishka_container)
-    command = await container.get(ICreatePaymentCommand)
+    command = await container.get(ICreatePaymentService)
     issued = await command.create(data)
     unknown = await command.create(data)
     callback = await command.create(data)
@@ -185,10 +189,14 @@ async def test_create_and_verify_ipg_payment(
     if nats and kind is GatewayKind.ZIBAL:
         await run_scheduled_verification(pg, nats)
     else:
-        assert await pipeline.run(policy) == VerifyBatch(
-            selected=1, confirmed=1
-        )
-    assert await pipeline.run(policy) == VerifyBatch(selected=0, confirmed=0)
+        [batch] = await pipeline.plan(policy)
+        result = await pipeline.run(batch)
+        assert result.selected == (issued.id,)
+        [payment] = result.confirmed
+        assert payment.id == issued.id
+        assert payment.status is LinkStatus.CONFIRMED
+        assert payment.tracking_code == tracking_code
+    assert await pipeline.plan(policy) == ()
     assert len(verifications) == (2 if kind is GatewayKind.ZARINPAL else 4)
 
     detail = await client.get(f"/admin/ipg/payments/{issued.id}")
@@ -249,3 +257,5 @@ async def run_scheduled_verification(
         wire = await wait_for(anext(messages), timeout=4)
         receiver = Receiver(broker, run_startup=False, max_async_tasks=1)
         await wait_for(receiver.callback(wire), timeout=4)
+        batch = await wait_for(anext(messages), timeout=4)
+        await wait_for(receiver.callback(batch), timeout=4)

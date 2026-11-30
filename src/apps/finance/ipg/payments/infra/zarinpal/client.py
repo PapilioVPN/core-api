@@ -12,9 +12,12 @@ from payment_gateways_sdk.gateways.zarinpal.constants import (
     REQUEST_SUCCESS_CODE,
 )
 
-from ...domain.enums.records import LinkStatus
-from ...domain.results.link import LinkRequest, ProviderLink
-from ...domain.results.verify import Verification
+from src.apps.finance.ipg.payments.domain.enums.status import LinkStatus
+from src.apps.finance.ipg.payments.domain.models.link import (
+    LinkRequest,
+    ProviderLink,
+)
+from src.apps.finance.ipg.payments.domain.models.verify import Verification
 
 
 class ZarinPalClient:

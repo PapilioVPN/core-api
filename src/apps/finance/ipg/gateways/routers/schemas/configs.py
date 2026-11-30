@@ -2,7 +2,7 @@
 
 from papilio.schemas.outputs import BaseOutput
 
-from ...domain.enums.records import GatewayKind
+from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
 
 
 class ConfigOutput(BaseOutput):

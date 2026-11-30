@@ -8,9 +8,10 @@ from papilio.infra.db.repositories.backends.postgresql import (
 from sqlalchemy import update
 from sqlmodel import col
 
-from ....domain.enums.records import LinkStatus
-from ....domain.models.records import PaymentModel
-from ....domain.results.link import ProviderLink
+from src.apps.finance.ipg.payments.domain.enums.status import LinkStatus
+from src.apps.finance.ipg.payments.domain.models.db import PaymentModel
+from src.apps.finance.ipg.payments.domain.models.link import ProviderLink
+
 from ..tables import IPGPaymentTable
 
 

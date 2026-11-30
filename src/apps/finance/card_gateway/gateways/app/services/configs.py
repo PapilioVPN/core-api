@@ -4,8 +4,11 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import Checks
 from pydantic import JsonValue
 
-from ...domain.enums.records import GatewayKind
-from ...domain.models.configs import ConfigModel
+from src.apps.finance.card_gateway.gateways.domain.enums.kind import (
+    GatewayKind,
+)
+from src.apps.finance.card_gateway.gateways.domain.models.db import ConfigModel
+
 from ...infra.pg.repositories.configs import ConfigRepository
 from ..decorators.configs import forget_cache
 from ..interfaces.cache import IGatewayConfigCache

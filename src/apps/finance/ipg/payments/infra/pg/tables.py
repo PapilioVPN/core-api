@@ -3,7 +3,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index, UniqueConstraint, text
 
-from ...domain.models.records import PaymentModel
+from src.apps.finance.ipg.payments.domain.models.db import PaymentModel
 
 
 class IPGPaymentTable(PaymentModel, BaseTable, table=True):

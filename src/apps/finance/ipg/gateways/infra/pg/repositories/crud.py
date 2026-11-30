@@ -6,9 +6,10 @@ from papilio.infra.db.repositories.backends.postgresql import (
 from papilio.schemas.results import PagedType
 from sqlmodel import col
 
-from ....domain.dtos.records import GatewayList
-from ....domain.enums.records import GatewayKind
-from ....domain.models.records import GatewayModel
+from src.apps.finance.ipg.gateways.domain.dtos.crud import GatewayList
+from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
+from src.apps.finance.ipg.gateways.domain.models.db import GatewayModel
+
 from ..tables import IPGGatewayTable
 
 

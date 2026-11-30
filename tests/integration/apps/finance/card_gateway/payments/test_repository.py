@@ -11,16 +11,16 @@ from papilio.infra.db.transaction import transaction
 from papilio.utils.dates import utc_now
 from sqlalchemy.exc import IntegrityError
 
-from src.apps.finance.card_gateway.gateways.domain.enums.records import (
+from src.apps.finance.card_gateway.gateways.domain.enums.kind import (
     GatewayKind,
 )
-from src.apps.finance.card_gateway.gateways.domain.models.records import (
+from src.apps.finance.card_gateway.gateways.domain.models.db import (
     GatewayModel,
 )
 from src.apps.finance.card_gateway.gateways.infra.pg.repositories.crud import (
     GatewayRepository,
 )
-from src.apps.finance.card_gateway.payments.domain.models.records import (
+from src.apps.finance.card_gateway.payments.domain.models.db import (
     PaymentModel,
 )
 from src.apps.finance.card_gateway.payments.infra.pg.repositories.crud import (

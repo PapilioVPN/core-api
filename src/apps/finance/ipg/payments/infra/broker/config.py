@@ -5,6 +5,7 @@ from faststream.nats import JStream
 
 class BrokerConfig:
     verify_task = "finance.ipg.verify_payments.v1"
+    check_task = "finance.ipg.check_payments.v1"
     verify_schedule = [
         {
             "schedule_id": "ipg-payment-verification",

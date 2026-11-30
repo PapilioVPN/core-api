@@ -2,8 +2,8 @@
 
 from typing import Protocol
 
-from ...domain.enums.records import GatewayKind
-from ...domain.models.configs import ConfigModel
+from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
+from src.apps.finance.ipg.gateways.domain.models.db import ConfigModel
 
 
 class IGatewayConfigCache(Protocol):

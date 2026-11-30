@@ -4,7 +4,9 @@ from datetime import datetime
 
 from papilio.schemas.outputs import BaseOutput
 
-from ...domain.enums.records import PaymentStatus
+from src.apps.finance.card_gateway.payments.domain.enums.status import (
+    PaymentStatus,
+)
 
 
 class PaymentOutput(BaseOutput):

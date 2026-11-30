@@ -6,9 +6,17 @@ from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 from papilio.types.constants import INT64_MAX
 
-from ...domain.dtos.records import GatewayList, GatewayUpdate
-from ...domain.enums.records import GatewayKind
-from ...domain.models.records import GatewayModel
+from src.apps.finance.card_gateway.gateways.domain.dtos.crud import (
+    GatewayList,
+    GatewayUpdate,
+)
+from src.apps.finance.card_gateway.gateways.domain.enums.kind import (
+    GatewayKind,
+)
+from src.apps.finance.card_gateway.gateways.domain.models.db import (
+    GatewayModel,
+)
+
 from ...infra.pg.repositories.crud import GatewayRepository
 
 

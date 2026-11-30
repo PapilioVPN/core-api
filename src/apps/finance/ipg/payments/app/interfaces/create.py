@@ -2,19 +2,17 @@
 
 from typing import Protocol
 
-from ...domain.dtos.records import PaymentCreate
-from ...domain.results.link import LinkRequest, PaymentLink, ProviderLink
-from ...domain.results.verify import Verification
+from src.apps.finance.ipg.payments.domain.dtos.create import PaymentCreate
+from src.apps.finance.ipg.payments.domain.models.link import (
+    LinkRequest,
+    PaymentLink,
+    ProviderLink,
+)
+from src.apps.finance.ipg.payments.domain.models.verify import Verification
 
 
-class ICreatePaymentCommand(Protocol):
+class ICreatePaymentService(Protocol):
     async def create(self, data: PaymentCreate) -> PaymentLink: ...
-
-
-class ILinkExecution(Protocol):
-    async def prepare(self, data: PaymentCreate) -> LinkRequest: ...
-
-    async def finish(self, id: int, link: ProviderLink) -> PaymentLink: ...
 
 
 class IPGGateway(Protocol):

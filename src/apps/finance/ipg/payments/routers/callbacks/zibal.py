@@ -5,8 +5,9 @@ from typing import Annotated, Literal
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Query, Response
 
-from ....gateways.domain.enums.records import GatewayKind
-from ...app.interfaces.callback import IVerifyCallbackCommand
+from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
+
+from ...app.interfaces.callback import ICallbackVerificationService
 
 router = APIRouter(route_class=DishkaRoute)
 
@@ -17,7 +18,7 @@ async def zibal_callback(
         str, Query(alias="trackId", pattern=r"^[0-9]{1,128}$")
     ],
     success: Annotated[Literal["0", "1"], Query()],
-    command: FromDishka[IVerifyCallbackCommand],
+    command: FromDishka[ICallbackVerificationService],
 ) -> Response:
     if success == "1":
         await command.verify(GatewayKind.ZIBAL, track_id)

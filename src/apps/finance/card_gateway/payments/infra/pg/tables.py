@@ -3,8 +3,10 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import UniqueConstraint
 
-from ...domain.models.deliveries import DeliveryModel
-from ...domain.models.records import PaymentModel
+from src.apps.finance.card_gateway.payments.domain.models.db import (
+    DeliveryModel,
+    PaymentModel,
+)
 
 
 class CardGatewayPaymentTable(PaymentModel, BaseTable, table=True):

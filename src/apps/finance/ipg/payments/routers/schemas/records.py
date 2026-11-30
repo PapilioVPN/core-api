@@ -4,7 +4,7 @@ from datetime import datetime
 
 from papilio.schemas.outputs import BaseOutput
 
-from ...domain.enums.records import LinkStatus
+from src.apps.finance.ipg.payments.domain.enums.status import LinkStatus
 
 
 class PaymentOutput(BaseOutput):

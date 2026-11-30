@@ -5,8 +5,9 @@ from typing import Annotated, Literal
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Query, Response
 
-from ....gateways.domain.enums.records import GatewayKind
-from ...app.interfaces.callback import IVerifyCallbackCommand
+from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
+
+from ...app.interfaces.callback import ICallbackVerificationService
 
 router = APIRouter(route_class=DishkaRoute)
 
@@ -17,7 +18,7 @@ async def zarinpal_callback(
         str, Query(alias="Authority", min_length=1, max_length=128)
     ],
     status: Annotated[Literal["OK", "NOK"], Query(alias="Status")],
-    command: FromDishka[IVerifyCallbackCommand],
+    command: FromDishka[ICallbackVerificationService],
 ) -> Response:
     if status == "OK":
         await command.verify(GatewayKind.ZARINPAL, authority)

@@ -8,11 +8,13 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
+from src.apps.finance.card_gateway.gateways.domain.enums.kind import (
+    GatewayKind,
+)
 
-from ...app.interfaces.commands import IGatewayConfigCommand
-from ...app.interfaces.queries import IGatewayConfigQuery
+from ...app.interfaces.reader import IGatewayConfigReaderService
+from ...app.interfaces.writes import IReplaceGatewayConfigService
 from ...domain.dtos.configs import VarizaConfig
-from ...domain.enums.records import GatewayKind
 from ..schemas.configs import ConfigOutput
 from ..schemas.records import GatewayOutput
 
@@ -25,7 +27,7 @@ router = APIRouter(
 
 @router.get("/{key}/config")
 async def get_config(
-    key: GatewayKind, query: FromDishka[IGatewayConfigQuery]
+    key: GatewayKind, query: FromDishka[IGatewayConfigReaderService]
 ) -> APIResponse[ConfigOutput, None]:
     config = await query.get(key)
     output = ConfigOutput.from_obj(config.config | {"key": config.key})
@@ -34,7 +36,9 @@ async def get_config(
 
 @router.put("/{id:int}/config")
 async def put_config(
-    id: IdType, data: VarizaConfig, command: FromDishka[IGatewayConfigCommand]
+    id: IdType,
+    data: VarizaConfig,
+    command: FromDishka[IReplaceGatewayConfigService],
 ) -> APIResponse[GatewayOutput, None]:
     gateway = await command.replace(id, data)
     output = GatewayOutput.from_obj(gateway)

@@ -2,7 +2,8 @@
 
 from papilio_tasks.apps.events.publishers.jetstream import publisher
 
-from ...domain.events.records import PaymentConfirmed
+from src.apps.finance.ipg.payments.domain.models.events import PaymentConfirmed
+
 from .config import BrokerConfig
 
 payment_confirmed = publisher(

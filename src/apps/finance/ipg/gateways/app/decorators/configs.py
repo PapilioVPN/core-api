@@ -4,7 +4,8 @@ from collections.abc import Awaitable, Callable, Coroutine
 from functools import wraps
 from typing import Any, Concatenate
 
-from ...domain.models.configs import ConfigModel
+from src.apps.finance.ipg.gateways.domain.models.db import ConfigModel
+
 from ..interfaces.cache import ICacheOwner
 
 

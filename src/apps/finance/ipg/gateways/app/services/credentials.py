@@ -1,7 +1,8 @@
 """Read authoritative credentials for issuing a payment."""
 
-from ...domain.enums.records import GatewayKind
-from ...domain.results.configs import Merchant
+from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
+from src.apps.finance.ipg.gateways.domain.models.configs import Merchant
+
 from ..interfaces.configs import IConfigService, IGatewayConfigCodec
 from ..interfaces.services import IGatewayService
 

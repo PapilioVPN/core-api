@@ -14,7 +14,7 @@ from pydantic import (
 )
 
 from ...domain.dtos.paid import PaidTransfer
-from .payload import RIALS_PER_TOMAN
+from .payloads import RIALS_PER_TOMAN
 
 type TomanAmount = Annotated[
     int, Field(strict=True, gt=0, le=INT64_MAX // RIALS_PER_TOMAN)

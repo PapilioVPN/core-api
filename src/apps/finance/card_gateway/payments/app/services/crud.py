@@ -3,10 +3,17 @@
 from papilio.tools.checks import IDChecks
 from papilio.utils.dates import utc_now
 
+from src.apps.finance.card_gateway.payments.domain.enums.status import (
+    PaymentStatus,
+)
+from src.apps.finance.card_gateway.payments.domain.models.db import (
+    PaymentModel,
+)
+from src.apps.finance.card_gateway.payments.domain.models.detail import (
+    PaymentDetails,
+)
+
 from ...domain.dtos.paid import PaidTransfer
-from ...domain.enums.records import PaymentStatus
-from ...domain.models.records import PaymentModel
-from ...domain.results.records import PaymentDetails
 from ...infra.pg.repositories.crud import PaymentRepository
 
 

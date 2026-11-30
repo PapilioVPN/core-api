@@ -2,8 +2,11 @@
 
 from papilio.schemas.outputs import BaseOutput
 
+from src.apps.finance.card_gateway.gateways.domain.enums.kind import (
+    GatewayKind,
+)
+
 from ...domain.dtos.configs import CardSelection, LinkExpiry
-from ...domain.enums.records import GatewayKind
 
 
 class ConfigOutput(BaseOutput):

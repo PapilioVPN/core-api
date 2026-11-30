@@ -4,9 +4,12 @@ from typing import Protocol
 
 from pydantic import JsonValue, SecretStr
 
+from src.apps.finance.card_gateway.gateways.domain.enums.kind import (
+    GatewayKind,
+)
+from src.apps.finance.card_gateway.gateways.domain.models.db import ConfigModel
+
 from ...domain.dtos.configs import VarizaConfig, VarizaLinkConfig
-from ...domain.enums.records import GatewayKind
-from ...domain.models.configs import ConfigModel
 
 
 class IGatewayConfigCodec(Protocol):

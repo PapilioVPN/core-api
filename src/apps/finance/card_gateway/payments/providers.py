@@ -2,17 +2,15 @@
 
 from dishka import Provider, Scope, provide
 
-from .app.commands.confirm import ConfirmPaymentCommand
-from .app.executions.link import LinkExecution
-from .app.interfaces.commands import IConfirmPaymentCommand
+from .app.interfaces.confirm import IConfirmPaymentService
 from .app.interfaces.link import (
-    ICreateLinkCommand,
-    ILinkExecution,
+    ICreateLinkService,
     IVarizaClient,
 )
 from .app.interfaces.services import IDeliveryService, IPaymentService
 from .app.interfaces.webhook import IVarizaWebhookCodec, IVarizaWebhookService
 from .app.pipelines.link import LinkPipeline
+from .app.services.confirm import ConfirmPaymentService
 from .app.services.crud import PaymentService
 from .app.services.deliveries import DeliveryService
 from .app.services.webhook import VarizaWebhookService
@@ -33,11 +31,8 @@ class PaymentsProvider(Provider):
         VarizaWebhookCodec, provides=IVarizaWebhookCodec, scope=Scope.APP
     )
     webhook = provide(VarizaWebhookService, provides=IVarizaWebhookService)
-    confirm = provide(ConfirmPaymentCommand, provides=IConfirmPaymentCommand)
-    execution = provide(
-        LinkExecution, provides=ILinkExecution, scope=Scope.APP
-    )
+    confirm = provide(ConfirmPaymentService, provides=IConfirmPaymentService)
     variza = provide(VarizaClient, provides=IVarizaClient, scope=Scope.APP)
     create_link = provide(
-        LinkPipeline, provides=ICreateLinkCommand, scope=Scope.APP
+        LinkPipeline, provides=ICreateLinkService, scope=Scope.APP
     )

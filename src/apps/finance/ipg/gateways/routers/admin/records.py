@@ -11,10 +11,14 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
+from src.apps.finance.ipg.gateways.domain.dtos.crud import (
+    GatewayCreate,
+    GatewayList,
+    GatewayUpdate,
+)
 
-from ...app.interfaces.commands import IGatewayCreateCommand
 from ...app.interfaces.services import IGatewayService
-from ...domain.dtos.records import GatewayCreate, GatewayList, GatewayUpdate
+from ...app.interfaces.writes import IGatewayCreateService
 from ..schemas.records import GatewayOutput
 
 router = APIRouter(
@@ -26,7 +30,7 @@ router = APIRouter(
 
 @router.post("", status_code=201)
 async def post_gateway(
-    data: GatewayCreate, command: FromDishka[IGatewayCreateCommand]
+    data: GatewayCreate, command: FromDishka[IGatewayCreateService]
 ) -> APIResponse[GatewayOutput, None]:
     gateway = await command.create(data)
     output = GatewayOutput.from_obj(gateway)

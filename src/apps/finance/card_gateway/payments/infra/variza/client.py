@@ -7,8 +7,16 @@ from papilio.infra.http.connection import HTTPConnection
 from papilio.infra.http.gateway import BaseGateway
 from pydantic import HttpUrl, JsonValue, ValidationError
 
-from ...domain.results.link import Link, LinkFailure, LinkRequest, LinkResult
-from .payload import RIALS_PER_TOMAN, LinkPayload
+from src.apps.finance.card_gateway.payments.domain.enums.failure import (
+    LinkFailure,
+)
+from src.apps.finance.card_gateway.payments.domain.models.link import (
+    Link,
+    LinkRequest,
+    LinkResult,
+)
+
+from .payloads import RIALS_PER_TOMAN, LinkPayload
 
 _HOST = "variza.ir"
 _MINIMUM_TOMAN = 1_000

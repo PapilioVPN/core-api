@@ -5,14 +5,18 @@ from datetime import datetime
 from papilio.infra.db.repositories.backends.postgresql import (
     PGPersistenceRepository,
 )
-from sqlalchemy import select, update
+from sqlalchemy import BigInteger, String, column, select, update, values
 from sqlmodel import col
 
-from .....gateways.domain.enums.records import GatewayKind
+from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
+from src.apps.finance.ipg.payments.domain.enums.status import LinkStatus
+from src.apps.finance.ipg.payments.domain.models.db import PaymentModel
+from src.apps.finance.ipg.payments.domain.models.verify import (
+    BankConfirmation,
+    CheckTarget,
+)
+
 from .....gateways.infra.pg.tables import IPGGatewayTable
-from ....domain.enums.records import LinkStatus
-from ....domain.models.records import PaymentModel
-from ....domain.results.verify import CheckTarget
 from ..tables import IPGPaymentTable
 
 
@@ -21,8 +25,8 @@ class VerifyRepository(PGPersistenceRepository[PaymentModel]):
 
     async def claim(
         self, *, now: datetime, since: datetime, retry_at: datetime, limit: int
-    ) -> tuple[CheckTarget, ...]:
-        """Reserve a bounded batch and return the provider inputs.
+    ) -> tuple[int, ...]:
+        """Reserve a bounded batch of payment identities.
 
         Args:
             now: Due cutoff in UTC.
@@ -31,7 +35,7 @@ class VerifyRepository(PGPersistenceRepository[PaymentModel]):
             limit: Maximum number of rows to claim.
 
         Returns:
-            Claimed IDs, gateway kinds, rial terms and encrypted credentials.
+            Claimed internal payment IDs.
         """
         table = self.table
         ready = (
@@ -49,34 +53,74 @@ class VerifyRepository(PGPersistenceRepository[PaymentModel]):
             .order_by(col(table.next_check_at), col(table.id))
             .limit(limit)
         )
-        claims = (
+        stmt = (
             update(table)
             .where(col(table.id).in_(due), *ready)
             .values(next_check_at=retry_at)
-            .returning(
+            .returning(col(table.id))
+        )
+        rows = await self.uow.execute(stmt)
+        return tuple(sorted(rows.scalars()))
+
+    async def selected(self, ids: list[int]) -> tuple[CheckTarget, ...]:
+        """Read the current bank terms for one bounded task."""
+        table = self.table
+        gateway = IPGGatewayTable
+        stmt = (
+            select(
                 col(table.id),
-                col(table.gateway_id),
+                col(gateway.kind),
                 col(table.amount),
                 col(table.reference),
                 col(table.credential),
             )
-            .cte("claimed")
-        )
-        gateway = IPGGatewayTable
-        stmt = (
-            select(
-                claims.c.id,
-                col(gateway.kind),
-                claims.c.amount,
-                claims.c.reference,
-                claims.c.credential,
+            .join(gateway, col(gateway.id) == col(table.gateway_id))
+            .where(
+                col(table.id).in_(ids),
+                col(table.status) == LinkStatus.READY,
+                col(table.reference).is_not(None),
+                col(table.credential).is_not(None),
             )
-            .join(gateway, col(gateway.id) == claims.c.gateway_id)
-            .order_by(claims.c.id)
+            .order_by(col(table.id))
         )
         rows = await self.uow.execute(stmt)
-        targets = tuple(CheckTarget(*row) for row in rows.tuples())
+        targets = tuple(
+            CheckTarget(id, kind, amount, reference, credential)
+            for id, kind, amount, reference, credential in rows.tuples()
+            if reference is not None and credential is not None
+        )
         return targets
+
+    async def confirm_many(
+        self, confirmations: tuple[BankConfirmation, ...], *, now: datetime
+    ) -> tuple[PaymentModel, ...]:
+        """Store the verified bank references in one guarded set update."""
+        table = self.table
+        incoming = values(
+            column("id", BigInteger()),
+            column("reference", String()),
+            column("code", String()),
+            name="incoming",
+        ).data(
+            [(item.id, item.reference, item.code) for item in confirmations]
+        )
+        stmt = (
+            update(table)
+            .where(
+                col(table.id) == incoming.c.id,
+                col(table.reference) == incoming.c.reference,
+                col(table.status) == LinkStatus.READY,
+            )
+            .values(
+                status=LinkStatus.CONFIRMED,
+                tracking_code=incoming.c.code,
+                confirmed_at=now,
+                next_check_at=None,
+            )
+            .returning(table)
+        )
+        rows = await self.uow.execute(stmt)
+        return tuple(rows.scalars())
 
     async def find(
         self, kind: GatewayKind, reference: str

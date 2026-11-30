@@ -4,9 +4,12 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from ...domain.dtos.records import GatewayList, GatewayUpdate
-from ...domain.enums.records import GatewayKind
-from ...domain.models.records import GatewayModel
+from src.apps.finance.ipg.gateways.domain.dtos.crud import (
+    GatewayList,
+    GatewayUpdate,
+)
+from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
+from src.apps.finance.ipg.gateways.domain.models.db import GatewayModel
 
 
 class IGatewayService(Protocol):

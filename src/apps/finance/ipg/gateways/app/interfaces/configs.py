@@ -4,10 +4,11 @@ from typing import Protocol
 
 from pydantic import JsonValue, SecretStr
 
+from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
+from src.apps.finance.ipg.gateways.domain.models.configs import Merchant
+from src.apps.finance.ipg.gateways.domain.models.db import ConfigModel
+
 from ...domain.dtos.configs import GatewayConfig
-from ...domain.enums.records import GatewayKind
-from ...domain.models.configs import ConfigModel
-from ...domain.results.configs import Merchant
 
 
 class IGatewayConfigCodec(Protocol):

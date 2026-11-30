@@ -3,8 +3,10 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import ForeignKeyConstraint
 
-from ...domain.models.configs import ConfigModel
-from ...domain.models.records import GatewayModel
+from src.apps.finance.ipg.gateways.domain.models.db import (
+    ConfigModel,
+    GatewayModel,
+)
 
 
 class IPGGatewayTable(GatewayModel, BaseTable, table=True):

@@ -2,11 +2,11 @@
 
 from typing import Protocol
 
-from ....gateways.domain.enums.records import GatewayKind
-from ...domain.models.records import PaymentModel
+from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
+from src.apps.finance.ipg.payments.domain.models.db import PaymentModel
 
 
-class IVerifyCallbackCommand(Protocol):
+class ICallbackVerificationService(Protocol):
     async def verify(
         self, kind: GatewayKind, reference: str
     ) -> PaymentModel | None: ...

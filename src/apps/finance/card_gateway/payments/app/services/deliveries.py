@@ -2,8 +2,11 @@
 
 from papilio.utils.dates import utc_now
 
+from src.apps.finance.card_gateway.payments.domain.models.db import (
+    DeliveryModel,
+)
+
 from ...domain.dtos.paid import PaidDelivery
-from ...domain.models.deliveries import DeliveryModel
 from ...infra.pg.repositories.deliveries import DeliveryRepository
 
 
