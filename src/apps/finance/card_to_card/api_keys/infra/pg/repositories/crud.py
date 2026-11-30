@@ -9,7 +9,8 @@ from papilio.schemas.results import PagedType
 from sqlalchemy import and_
 from sqlmodel import col
 
-from ....domain.models.records import APIKeyModel
+from src.apps.finance.card_to_card.api_keys.domain.models.db import APIKeyModel
+
 from ..tables import CardAPIKeyTable
 
 

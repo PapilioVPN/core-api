@@ -5,21 +5,21 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from src.apps.finance.banking.card_prefixes.domain.dtos.records import (
+from src.apps.finance.banking.card_prefixes.domain.dtos.crud import (
     CardPrefixCreate,
     CardPrefixList,
     CardPrefixUpdate,
 )
-from src.apps.finance.banking.card_prefixes.domain.models.records import (
+from src.apps.finance.banking.card_prefixes.domain.models.db import (
     CardPrefixModel,
 )
 
 
-class ICardPrefixCreateCommand(Protocol):
+class ICardPrefixCreateService(Protocol):
     async def create(self, data: CardPrefixCreate) -> CardPrefixModel: ...
 
 
-class ICardPrefixUpdateCommand(Protocol):
+class ICardPrefixUpdateService(Protocol):
     async def update(
         self, id: int, data: CardPrefixUpdate
     ) -> CardPrefixModel: ...

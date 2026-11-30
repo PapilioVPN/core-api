@@ -7,14 +7,18 @@ from papilio.api.responses.envelope import APIResponse
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-
-from ...app.interfaces.queries import ITransferSettingsQuery
-from ...app.interfaces.services import ITransferSettingsService
-from ...domain.dtos.records import (
+from src.apps.finance.card_to_card.settings.domain.dtos.settings import (
     TransferSettingsUpdate,
     TransferSettingsWrite,
 )
-from ...domain.enums.records import SettingsKey
+from src.apps.finance.card_to_card.settings.domain.enums.keys import (
+    SettingsKey,
+)
+
+from ...app.interfaces.services import (
+    ITransferSettingsReaderService,
+    ITransferSettingsService,
+)
 from ..schemas.records import TransferSettingsOutput
 
 router = APIRouter(
@@ -26,9 +30,9 @@ router = APIRouter(
 
 @router.get("")
 async def get_settings(
-    query: FromDishka[ITransferSettingsQuery],
+    reader: FromDishka[ITransferSettingsReaderService],
 ) -> APIResponse[TransferSettingsOutput, None]:
-    settings = await query.get(SettingsKey.GENERAL)
+    settings = await reader.get(SettingsKey.GENERAL)
     output = TransferSettingsOutput.from_obj(settings)
     return APIResponse[TransferSettingsOutput, None].from_data(output)
 

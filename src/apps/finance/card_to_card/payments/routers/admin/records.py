@@ -11,12 +11,15 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
+from src.apps.finance.card_to_card.payments.domain.dtos.payments import (
+    CardPaymentList,
+)
 
-from ...app.interfaces.commands import IReviewPaymentCommand
-from ...app.interfaces.queries import ICardPaymentQuery
+from ...app.interfaces.search import ICardPaymentSearchService
 from ...app.interfaces.services import ICardPaymentService
-from ...domain.dtos.records import CardPaymentList
+from ...app.interfaces.writes import IReviewPaymentService
 from ...domain.dtos.review import CardPaymentReview
+from ..schemas.filters import PaymentMeta, filters
 from ..schemas.records import CardPaymentOutput
 
 router = APIRouter(
@@ -26,17 +29,20 @@ router = APIRouter(
 )
 
 
-@router.get("")
+@router.get("", response_model=APIResponse[CardPaymentOutput, PaymentMeta])
 async def get_payments(
     query: Annotated[CardPaymentList, Query()],
-    payments: FromDishka[ICardPaymentQuery],
-) -> APIResponse[CardPaymentOutput, PagerMeta]:
-    page = await payments.list(query)
-    return APIResponse[CardPaymentOutput, PagerMeta](
+    payments: FromDishka[ICardPaymentSearchService],
+) -> APIResponse[CardPaymentOutput, PaymentMeta]:
+    result = await payments.list(query)
+    return APIResponse[CardPaymentOutput, PaymentMeta](
         success=True,
-        data=CardPaymentOutput.from_objs(page.items),
-        meta=PagerMeta.from_total(
-            query.page, query.per_page, page.total_items
+        data=CardPaymentOutput.from_objs(result.page.items),
+        meta=PaymentMeta(
+            pager=PagerMeta.from_total(
+                query.page, query.per_page, result.page.total_items
+            ),
+            filters=filters(result.options),
         ),
     )
 
@@ -55,7 +61,7 @@ async def get_payment(
 async def patch_review(
     id: IdType,
     data: CardPaymentReview,
-    command: FromDishka[IReviewPaymentCommand],
+    command: FromDishka[IReviewPaymentService],
 ) -> APIResponse[CardPaymentOutput, None]:
     payment = await command.review(id, data)
     return APIResponse[CardPaymentOutput, None].from_data(

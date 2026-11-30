@@ -3,13 +3,18 @@
 from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import Checks
 
-from ...domain.dtos.records import (
+from src.apps.finance.card_to_card.settings.domain.dtos.settings import (
     TransferSettingsUpdate,
     TransferSettingsWrite,
     validate_window,
 )
-from ...domain.enums.records import SettingsKey
-from ...domain.models.records import TransferSettingsModel
+from src.apps.finance.card_to_card.settings.domain.enums.keys import (
+    SettingsKey,
+)
+from src.apps.finance.card_to_card.settings.domain.models.db import (
+    TransferSettingsModel,
+)
+
 from ...infra.pg.repositories.crud import TransferSettingsRepository
 from ..decorators.records import forget_cache
 from ..interfaces.cache import ITransferSettingsCache

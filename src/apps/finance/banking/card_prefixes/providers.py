@@ -2,16 +2,13 @@
 
 from dishka import Provider, Scope, provide
 
-from .app.commands.records import (
-    CardPrefixCreateCommand,
-    CardPrefixUpdateCommand,
-)
 from .app.interfaces.records import (
-    ICardPrefixCreateCommand,
+    ICardPrefixCreateService,
     ICardPrefixService,
-    ICardPrefixUpdateCommand,
+    ICardPrefixUpdateService,
 )
 from .app.services.crud import CardPrefixService
+from .app.services.edit import CardPrefixCreateService, CardPrefixUpdateService
 from .infra.pg.repositories.crud import CardPrefixRepository
 
 
@@ -21,8 +18,8 @@ class CardPrefixProvider(Provider):
     repo = provide(CardPrefixRepository)
     service = provide(CardPrefixService, provides=ICardPrefixService)
     create_command = provide(
-        CardPrefixCreateCommand, provides=ICardPrefixCreateCommand
+        CardPrefixCreateService, provides=ICardPrefixCreateService
     )
     update_command = provide(
-        CardPrefixUpdateCommand, provides=ICardPrefixUpdateCommand
+        CardPrefixUpdateService, provides=ICardPrefixUpdateService
     )

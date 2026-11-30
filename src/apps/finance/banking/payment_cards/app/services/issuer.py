@@ -2,13 +2,15 @@
 
 from papilio.errors.exceptions import ValidationException
 
-from src.apps.finance.banking.banks.app.interfaces.queries import IBankQuery
+from src.apps.finance.banking.banks.app.interfaces.prefixes import (
+    IBankReaderService,
+)
 
 MAX_PREFIX_LENGTH = 8
 
 
 class CardIssuerService:
-    def __init__(self, banks: IBankQuery) -> None:
+    def __init__(self, banks: IBankReaderService) -> None:
         """Bind the offline bank lookup."""
         self.banks = banks
 

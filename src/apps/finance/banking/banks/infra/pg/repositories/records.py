@@ -7,7 +7,8 @@ from papilio.schemas.results import PagedType
 from sqlalchemy import or_
 from sqlmodel import col
 
-from ....domain.models.records import BankModel
+from src.apps.finance.banking.banks.domain.models.db import BankModel
+
 from ..tables import BankTable
 
 

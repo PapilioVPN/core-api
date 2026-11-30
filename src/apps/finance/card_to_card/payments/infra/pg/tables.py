@@ -4,7 +4,9 @@ from papilio.infra.db.table import BaseTable
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import ExcludeConstraint
 
-from ...domain.models.records import CardPaymentModel
+from src.apps.finance.card_to_card.payments.domain.models.db import (
+    CardPaymentModel,
+)
 
 AMOUNT_CONSTRAINT = "excl_card_payments_amount"
 

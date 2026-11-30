@@ -6,8 +6,13 @@ from papilio.infra.db.repositories.backends.postgresql import (
 from sqlalchemy import func
 from sqlmodel import col
 
-from ....domain.enums.records import SettingsKey
-from ....domain.models.records import TransferSettingsModel
+from src.apps.finance.card_to_card.settings.domain.enums.keys import (
+    SettingsKey,
+)
+from src.apps.finance.card_to_card.settings.domain.models.db import (
+    TransferSettingsModel,
+)
+
 from ..tables import CardTransferSettingsTable
 
 

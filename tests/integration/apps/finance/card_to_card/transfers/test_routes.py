@@ -14,21 +14,18 @@ from papilio.infra.db.uow import PGUnitOfWork
 from papilio.types.constants import INT64_MAX
 from papilio.utils.dates import utc_now
 from sqlalchemy import func, select
-from src.apps.finance.banking.banks.domain.models.records import BankModel
-from src.apps.finance.banking.payment_cards.domain.models.records import (
-    PaymentCardModel,
-)
-from src.apps.finance.card_to_card.transfers.domain.dtos.records import (
-    HookTransferCreate,
-)
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
 from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
+from src.apps.finance.banking.banks.domain.models.db import BankModel
 from src.apps.finance.banking.banks.infra.pg.repositories.records import (
     BankRepository,
+)
+from src.apps.finance.banking.payment_cards.domain.models.db import (
+    PaymentCardModel,
 )
 from src.apps.finance.banking.payment_cards.infra.pg.repositories.crud import (
     PaymentCardRepository,
@@ -39,7 +36,10 @@ from src.apps.finance.card_to_card.api_keys.infra.pg.repositories.crud import (
 from src.apps.finance.card_to_card.payments.infra.pg.repositories.crud import (
     CardPaymentRepository,
 )
-from src.apps.finance.card_to_card.transfers.app.interfaces import commands
+from src.apps.finance.card_to_card.transfers.app.interfaces import writes
+from src.apps.finance.card_to_card.transfers.domain.dtos.transfers import (
+    HookTransferCreate,
+)
 from src.bootstrap.outbox import pending
 
 pytestmark = pytest.mark.integration
@@ -221,7 +221,7 @@ async def test_transfer_routes(app: FastAPI, client: AsyncClient) -> None:
         ).status_code == 401
 
         async with container() as scope:
-            command = await scope.get(commands.IHookTransferCommand)
+            command = await scope.get(writes.IHookTransferService)
             with pytest.raises(RuntimeError, match="rollback transfer"):
                 async with transaction():
                     await command.create(

@@ -11,15 +11,6 @@ from fastapi import FastAPI
 from httpx import AsyncClient
 from papilio.infra.db.transaction import transaction
 from papilio.infra.redis.client import RedisClient, resolve
-from src.apps.finance.card_to_card.settings.app.interfaces.queries import (
-    ITransferSettingsQuery,
-)
-from src.apps.finance.card_to_card.settings.domain.enums.records import (
-    SettingsKey,
-)
-from src.apps.finance.card_to_card.settings.infra.redis.repositories import (
-    records as cache_records,
-)
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
 from src.apps.core.access.auth.domain.models.identity import AdminIdentity
@@ -29,9 +20,16 @@ from src.apps.core.access.auth.routers.dependencies.identity import (
 from src.apps.finance.card_to_card.settings.app.interfaces.cache import (
     ITransferSettingsCache,
 )
+from src.apps.finance.card_to_card.settings.app.interfaces.services import (
+    ITransferSettingsService,
+)
+from src.apps.finance.card_to_card.settings.domain.enums.keys import (
+    SettingsKey,
+)
 from src.apps.finance.card_to_card.settings.infra.pg.repositories.crud import (
     TransferSettingsRepository,
 )
+from src.apps.finance.card_to_card.settings.infra.redis import store
 from src.settings.config import CoreSettings
 
 pytestmark = pytest.mark.integration
@@ -208,16 +206,17 @@ async def test_transfer_settings_cache(
         cached = await cache.find(key)
         assert cached is not None
         assert cached.key is key
-        prefix = cache_records.TransferSettingsCache.prefix
+        prefix = store.TransferSettingsCache.prefix
         ttl = await resolve(redis.client.ttl(f"{prefix}:{key}"))
         assert 0 < ttl <= 300
 
         async with settings_db() as scope:
             repo = await scope.get(TransferSettingsRepository)
-            query = await scope.get(ITransferSettingsQuery)
+            settings = await scope.get(ITransferSettingsService)
             async with transaction():
                 await repo.update_by_id(cached.id, {"digits": 3})
-                assert (await query.get(key)).digits == 3
+                updated = await settings.find(key)
+                assert updated is not None and updated.digits == 3
                 assert await cache.find(key) == cached
                 await repo.update_by_id(cached.id, {"digits": cached.digits})
 

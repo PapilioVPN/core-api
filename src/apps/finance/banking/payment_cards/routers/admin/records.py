@@ -11,10 +11,14 @@ from papilio.types.aliases import IdType, ListIdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
+from src.apps.finance.banking.payment_cards.domain.dtos.crud import (
+    CardCreate,
+    CardList,
+    CardUpdate,
+)
 
-from ...app.interfaces.commands import ICardCreateCommand, ICardUpdateCommand
+from ...app.interfaces.edit import ICardCreateService, ICardUpdateService
 from ...app.interfaces.services import IPaymentCardService
-from ...domain.dtos.records import CardCreate, CardList, CardUpdate
 from ..schemas.records import CardOutput
 
 router = APIRouter(
@@ -26,7 +30,7 @@ router = APIRouter(
 
 @router.post("", status_code=201)
 async def post_card(
-    data: CardCreate, command: FromDishka[ICardCreateCommand]
+    data: CardCreate, command: FromDishka[ICardCreateService]
 ) -> APIResponse[CardOutput, None]:
     card = await command.create(data)
     return APIResponse[CardOutput, None].from_data(CardOutput.from_obj(card))
@@ -64,7 +68,7 @@ async def get_card(
 
 @router.patch("/{id:int}")
 async def patch_card(
-    id: IdType, data: CardUpdate, command: FromDishka[ICardUpdateCommand]
+    id: IdType, data: CardUpdate, command: FromDishka[ICardUpdateService]
 ) -> APIResponse[CardOutput, None]:
     card = await command.update(id, data)
     return APIResponse[CardOutput, None].from_data(CardOutput.from_obj(card))

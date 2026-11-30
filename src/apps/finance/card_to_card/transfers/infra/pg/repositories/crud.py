@@ -7,8 +7,13 @@ from papilio.schemas.results import PagedType
 from sqlalchemy.sql import ColumnElement
 from sqlmodel import col
 
-from ....domain.enums.records import TransferSource
-from ....domain.models.records import TransferModel
+from src.apps.finance.card_to_card.transfers.domain.enums.source import (
+    TransferSource,
+)
+from src.apps.finance.card_to_card.transfers.domain.models.db import (
+    TransferModel,
+)
+
 from ..tables import CardTransferTable
 
 

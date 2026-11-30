@@ -4,9 +4,14 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from ...domain.dtos.records import APIKeyCreate, APIKeyList
-from ...domain.models.records import APIKeyModel
-from ...domain.results.issued import IssuedAPIKey
+from src.apps.finance.card_to_card.api_keys.domain.dtos.keys import (
+    APIKeyCreate,
+    APIKeyList,
+)
+from src.apps.finance.card_to_card.api_keys.domain.models.db import APIKeyModel
+from src.apps.finance.card_to_card.api_keys.domain.models.issued import (
+    IssuedAPIKey,
+)
 
 
 class IAPIKeyService(Protocol):

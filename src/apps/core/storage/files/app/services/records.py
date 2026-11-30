@@ -6,12 +6,14 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
-from src.apps.core.storage.files.domain.dtos.records import (
+from src.apps.core.storage.files.domain.dtos.reads import (
     FileBatchRead,
     FileList,
 )
-from src.apps.core.storage.files.domain.models.records import FileModel
-from src.apps.core.storage.files.infra.pg.readers.links import FileLinkReader
+from src.apps.core.storage.files.domain.models.db import FileModel
+from src.apps.core.storage.files.infra.pg.repositories.links import (
+    FileLinkReader,
+)
 from src.apps.core.storage.files.infra.pg.repositories.records import (
     FileRepository,
 )

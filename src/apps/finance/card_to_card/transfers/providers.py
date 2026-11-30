@@ -2,14 +2,11 @@
 
 from dishka import Provider, Scope, provide
 
-from .app.commands.admin import AdminTransferCommand
-from .app.commands.hook import HookTransferCommand
-from .app.interfaces.commands import (
-    IAdminTransferCommand,
-    IHookTransferCommand,
-)
 from .app.interfaces.services import ITransferService
+from .app.interfaces.writes import IAdminTransferService, IHookTransferService
+from .app.services.admin import AdminTransferService
 from .app.services.crud import TransferService
+from .app.services.hook import HookTransferService
 from .infra.pg.repositories.crud import TransferRepository
 
 
@@ -18,5 +15,5 @@ class CardTransferProvider(Provider):
 
     repo = provide(TransferRepository)
     service = provide(TransferService, provides=ITransferService)
-    admin = provide(AdminTransferCommand, provides=IAdminTransferCommand)
-    hook = provide(HookTransferCommand, provides=IHookTransferCommand)
+    admin = provide(AdminTransferService, provides=IAdminTransferService)
+    hook = provide(HookTransferService, provides=IHookTransferService)

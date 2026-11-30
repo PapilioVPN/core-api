@@ -11,9 +11,12 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
+from src.apps.finance.card_to_card.api_keys.domain.dtos.keys import (
+    APIKeyCreate,
+    APIKeyList,
+)
 
 from ...app.interfaces.services import IAPIKeyService
-from ...domain.dtos.records import APIKeyCreate, APIKeyList
 from ..schemas.records import APIKeyIssuedOutput, APIKeyOutput
 
 router = APIRouter(

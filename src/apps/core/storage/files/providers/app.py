@@ -7,21 +7,13 @@ from anyio import Path as AsyncPath
 from dishka import Provider, Scope, provide
 from papilio.core.config import StorageConfig
 
-from src.apps.core.storage.files.app.executions.downloads import (
-    FileDownloadExecution,
-)
-from src.apps.core.storage.files.app.executions.uploads import (
-    FileUploadExecution,
-)
 from src.apps.core.storage.files.app.interfaces.downloads import (
     IFileDownload,
-    IFileDownloadExecution,
 )
 from src.apps.core.storage.files.app.interfaces.local import ILocalFileStorage
 from src.apps.core.storage.files.app.interfaces.s3 import IS3FileStorage
 from src.apps.core.storage.files.app.interfaces.uploads import (
     IFileUpload,
-    IFileUploadExecution,
 )
 from src.apps.core.storage.files.app.pipelines.downloads import (
     FileDownloadPipeline,
@@ -40,13 +32,7 @@ class StorageFileAppProvider(Provider):
     scope = Scope.APP
 
     s3 = provide(S3FileStorage, provides=IS3FileStorage, scope=Scope.APP)
-    upload_execution = provide(
-        FileUploadExecution, provides=IFileUploadExecution, scope=Scope.APP
-    )
     upload = provide(FileUploadPipeline, provides=IFileUpload, scope=Scope.APP)
-    download_execution = provide(
-        FileDownloadExecution, provides=IFileDownloadExecution, scope=Scope.APP
-    )
     download = provide(
         FileDownloadPipeline, provides=IFileDownload, scope=Scope.APP
     )

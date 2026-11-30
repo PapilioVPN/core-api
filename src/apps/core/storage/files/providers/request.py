@@ -10,13 +10,14 @@ from src.apps.core.storage.files.app.services.contents import (
     FileContentService,
 )
 from src.apps.core.storage.files.app.services.records import FileService
-from src.apps.core.storage.files.infra.pg.readers.links import FileLinkReader
 from src.apps.core.storage.files.infra.pg.repositories.contents import (
     FileContentRepository,
 )
 from src.apps.core.storage.files.infra.pg.repositories.records import (
     FileRepository,
 )
+
+from ..infra.pg.repositories.links import FileLinkReader
 
 
 class StorageFileProvider(Provider):

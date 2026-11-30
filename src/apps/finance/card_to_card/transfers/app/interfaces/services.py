@@ -4,8 +4,12 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from ...domain.dtos.records import TransferList
-from ...domain.models.records import TransferModel
+from src.apps.finance.card_to_card.transfers.domain.dtos.transfers import (
+    TransferList,
+)
+from src.apps.finance.card_to_card.transfers.domain.models.db import (
+    TransferModel,
+)
 
 
 class ITransferService(Protocol):

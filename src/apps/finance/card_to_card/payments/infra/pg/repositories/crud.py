@@ -11,9 +11,19 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.sql import ColumnElement
 from sqlmodel import col
 
-from ....domain.dtos.records import CardPaymentList
-from ....domain.enums.records import PaymentMode, PaymentStatus
-from ....domain.models.records import CardPaymentModel
+from src.apps.finance.card_to_card.payments.domain.dtos.payments import (
+    CardPaymentList,
+)
+from src.apps.finance.card_to_card.payments.domain.enums.mode import (
+    PaymentMode,
+)
+from src.apps.finance.card_to_card.payments.domain.enums.status import (
+    PaymentStatus,
+)
+from src.apps.finance.card_to_card.payments.domain.models.db import (
+    CardPaymentModel,
+)
+
 from ..tables import AMOUNT_CONSTRAINT, CardPaymentTable
 
 
@@ -73,7 +83,7 @@ class CardPaymentRepository(PGPersistenceRepository[CardPaymentModel]):
         """Read a page of payments in descending identity order.
 
         Args:
-            data: Exact payment filters and optional creation time bounds.
+            data: Payment filter selections and optional creation time bounds.
             as_of: Instant used to evaluate automatic payment expiry.
             limit: Maximum matching rows to return.
             offset: Matching rows to skip.
@@ -83,9 +93,6 @@ class CardPaymentRepository(PGPersistenceRepository[CardPaymentModel]):
         """
         table = self.table
         exact = (
-            (col(table.card_id), data.card_id),
-            (col(table.status), data.status),
-            (col(table.mode), data.mode),
             (col(table.code), data.code),
             (col(table.amount), data.amount),
             (col(table.payable_amount), data.payable_amount),
@@ -94,6 +101,12 @@ class CardPaymentRepository(PGPersistenceRepository[CardPaymentModel]):
         where: list[ColumnElement[bool]] = [
             column == value for column, value in exact if value is not None
         ]
+        if data.card_id is not None:
+            where.append(col(table.card_id).in_(data.card_id))
+        if data.status is not None:
+            where.append(col(table.status).in_(data.status))
+        if data.mode is not None:
+            where.append(col(table.mode).in_(data.mode))
         if data.since is not None:
             where.append(col(table.created_at) >= data.since)
         if data.until is not None:

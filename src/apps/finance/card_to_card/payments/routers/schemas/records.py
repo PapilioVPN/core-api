@@ -4,7 +4,12 @@ from datetime import datetime
 
 from papilio.schemas.outputs import BaseOutput
 
-from ...domain.enums.records import PaymentMode, PaymentStatus
+from src.apps.finance.card_to_card.payments.domain.enums.mode import (
+    PaymentMode,
+)
+from src.apps.finance.card_to_card.payments.domain.enums.status import (
+    PaymentStatus,
+)
 
 
 class CardPaymentOutput(BaseOutput):

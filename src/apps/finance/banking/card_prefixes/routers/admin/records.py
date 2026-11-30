@@ -11,18 +11,20 @@ from papilio.types.aliases import IdType, ListIdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-
-from ...app.interfaces.records import (
-    ICardPrefixCreateCommand,
-    ICardPrefixService,
-    ICardPrefixUpdateCommand,
-)
-from ...domain.dtos.records import (
+from src.apps.finance.banking.card_prefixes.domain.dtos.crud import (
     CardPrefixCreate,
     CardPrefixList,
     CardPrefixUpdate,
 )
-from ...domain.types.records import CardPrefixType
+from src.apps.finance.banking.card_prefixes.domain.dtos.prefix import (
+    CardPrefixType,
+)
+
+from ...app.interfaces.records import (
+    ICardPrefixCreateService,
+    ICardPrefixService,
+    ICardPrefixUpdateService,
+)
 from ..schemas.records import CardPrefixOutput
 
 router = APIRouter(
@@ -37,7 +39,7 @@ router = APIRouter(
 )
 async def post_card_prefix(
     data: CardPrefixCreate,
-    command: FromDishka[ICardPrefixCreateCommand],
+    command: FromDishka[ICardPrefixCreateService],
 ) -> APIResponse[CardPrefixOutput, None]:
     """Create a unique card prefix under an existing bank.
 
@@ -167,7 +169,7 @@ async def get_card_prefix(
 async def patch_card_prefix(
     id: IdType,
     data: CardPrefixUpdate,
-    command: FromDishka[ICardPrefixUpdateCommand],
+    command: FromDishka[ICardPrefixUpdateService],
 ) -> APIResponse[CardPrefixOutput, None]:
     """Update supplied prefix fields after checking any new bank.
 

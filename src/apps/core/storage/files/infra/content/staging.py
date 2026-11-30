@@ -8,7 +8,7 @@ from pathlib import Path
 from anyio import EndOfStream, TemporaryDirectory, open_file
 from anyio.abc import ByteReceiveStream
 
-from src.apps.core.storage.files.domain.results.staging import StagedFile
+from src.apps.core.storage.files.domain.models.staging import StagedFile
 from src.shared.utils.asyncio.threads import ThreadRunner
 
 CHUNK_SIZE = 1024 * 1024

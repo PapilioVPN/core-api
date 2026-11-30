@@ -1,6 +1,6 @@
 """Whitelist public configuration fields without exposing credentials."""
 
-from src.apps.core.storage.providers.domain.models.records import (
+from src.apps.core.storage.providers.domain.models.db import (
     StorageProviderConfigModel,
 )
 from src.apps.core.storage.providers.routers.schemas.configs import (

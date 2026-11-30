@@ -4,7 +4,7 @@ from anyio.abc import ByteReceiveStream
 from papilio.errors.exceptions import ValidationException
 
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
-from src.apps.core.storage.files.domain.results.uploads import FileUploadResult
+from src.apps.core.storage.files.domain.models.uploads import FileUploadResult
 from src.shared.utils.asyncio.processes import ProcessRunner
 from src.shared.utils.images import validate_image
 

@@ -2,9 +2,9 @@
 
 from dishka import Provider, Scope, provide
 
-from .app.interfaces.queries import IBankQuery
-from .app.queries.records import BankQuery
-from .infra.pg.readers.records import BankPrefixReader
+from .app.interfaces.prefixes import IBankReaderService
+from .app.services.prefixes import BankReaderService
+from .infra.pg.repositories.prefixes import BankPrefixReader
 from .infra.pg.repositories.records import BankRepository
 
 
@@ -13,4 +13,4 @@ class BankProvider(Provider):
 
     repo = provide(BankRepository)
     prefix_reader = provide(BankPrefixReader)
-    query = provide(BankQuery, provides=IBankQuery)
+    query = provide(BankReaderService, provides=IBankReaderService)

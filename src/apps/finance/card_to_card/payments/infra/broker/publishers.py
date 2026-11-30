@@ -2,7 +2,11 @@
 
 from papilio_tasks.apps.events.publishers.jetstream import publisher
 
-from ...domain.events.records import PaymentConfirmed, PaymentRejected
+from src.apps.finance.card_to_card.payments.domain.models.events import (
+    PaymentConfirmed,
+    PaymentRejected,
+)
+
 from .config import BrokerConfig
 
 payment_confirmed = publisher(

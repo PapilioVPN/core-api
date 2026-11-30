@@ -4,7 +4,9 @@ from datetime import datetime
 
 from papilio.schemas.outputs import BaseOutput
 
-from ...domain.enums.records import TransferSource
+from src.apps.finance.card_to_card.transfers.domain.enums.source import (
+    TransferSource,
+)
 
 
 class TransferOutput(BaseOutput):

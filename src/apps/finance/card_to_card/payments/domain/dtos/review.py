@@ -5,7 +5,9 @@ from typing import Annotated, Literal
 from papilio.schemas.inputs import BaseDTO
 from pydantic import Field
 
-from ..enums.records import PaymentStatus
+from src.apps.finance.card_to_card.payments.domain.enums.status import (
+    PaymentStatus,
+)
 
 
 class CardPaymentReview(BaseDTO):

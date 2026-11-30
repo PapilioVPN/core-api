@@ -7,10 +7,20 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import IDChecks
 from papilio.utils.dates import utc_now
 
-from ...domain.dtos.records import CardPaymentCreate
+from src.apps.finance.card_to_card.payments.domain.dtos.payments import (
+    CardPaymentCreate,
+)
+from src.apps.finance.card_to_card.payments.domain.enums.mode import (
+    PaymentMode,
+)
+from src.apps.finance.card_to_card.payments.domain.enums.status import (
+    PaymentStatus,
+)
+from src.apps.finance.card_to_card.payments.domain.models.db import (
+    CardPaymentModel,
+)
+
 from ...domain.dtos.review import CardPaymentReview
-from ...domain.enums.records import PaymentMode, PaymentStatus
-from ...domain.models.records import CardPaymentModel
 from ...infra.pg.repositories.crud import CardPaymentRepository
 
 

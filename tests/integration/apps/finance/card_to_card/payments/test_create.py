@@ -17,28 +17,30 @@ from papilio.utils.dates import utc_now
 from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 
-from src.apps.finance.banking.banks.domain.models.records import BankModel
+from src.apps.finance.banking.banks.domain.models.db import BankModel
 from src.apps.finance.banking.banks.infra.pg.repositories.records import (
     BankRepository,
 )
-from src.apps.finance.banking.payment_cards.domain.models.records import (
+from src.apps.finance.banking.payment_cards.domain.models.db import (
     PaymentCardModel,
 )
 from src.apps.finance.banking.payment_cards.infra.pg.repositories.crud import (
     PaymentCardRepository,
 )
-from src.apps.finance.card_to_card.payments.app.interfaces import commands
+from src.apps.finance.card_to_card.payments.app.interfaces import writes
 from src.apps.finance.card_to_card.payments.app.interfaces.services import (
     ICardPaymentService,
 )
-from src.apps.finance.card_to_card.payments.domain.dtos.records import (
+from src.apps.finance.card_to_card.payments.domain.dtos.payments import (
     CardPaymentCreate,
 )
 from src.apps.finance.card_to_card.payments.domain.dtos.review import (
     CardPaymentReview,
 )
-from src.apps.finance.card_to_card.payments.domain.enums.records import (
+from src.apps.finance.card_to_card.payments.domain.enums.mode import (
     PaymentMode,
+)
+from src.apps.finance.card_to_card.payments.domain.enums.status import (
     PaymentStatus,
 )
 from src.apps.finance.card_to_card.payments.infra.pg.repositories.crud import (
@@ -102,7 +104,7 @@ async def test_manual_payment(
                     )
                 )
                 card_id, bank_id = card.id, bank.id
-            command = await scope.get(commands.IManualPaymentCommand)
+            command = await scope.get(writes.IManualPaymentService)
             data = CardPaymentCreate(
                 card_id=card_id,
                 amount=4_000_000_005,

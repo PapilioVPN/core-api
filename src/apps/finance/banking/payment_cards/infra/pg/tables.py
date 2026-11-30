@@ -2,7 +2,9 @@
 
 from papilio.infra.db.table import BaseTable
 
-from ...domain.models.records import PaymentCardModel
+from src.apps.finance.banking.payment_cards.domain.models.db import (
+    PaymentCardModel,
+)
 
 
 class PaymentCardTable(PaymentCardModel, BaseTable, table=True):

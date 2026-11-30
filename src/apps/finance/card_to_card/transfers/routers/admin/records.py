@@ -15,10 +15,13 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
+from src.apps.finance.card_to_card.transfers.domain.dtos.transfers import (
+    AdminTransferCreate,
+    TransferList,
+)
 
-from ...app.interfaces.commands import IAdminTransferCommand
 from ...app.interfaces.services import ITransferService
-from ...domain.dtos.records import AdminTransferCreate, TransferList
+from ...app.interfaces.writes import IAdminTransferService
 from ..schemas.records import TransferOutput
 
 router = APIRouter(
@@ -32,7 +35,7 @@ router = APIRouter(
 async def post_transfer(
     data: AdminTransferCreate,
     admin: Annotated[AdminIdentity, Depends(current_admin)],
-    command: FromDishka[IAdminTransferCommand],
+    command: FromDishka[IAdminTransferService],
 ) -> APIResponse[TransferOutput, None]:
     transfer = await command.create(data, admin_id=admin.user_id)
     output = TransferOutput.from_obj(transfer)

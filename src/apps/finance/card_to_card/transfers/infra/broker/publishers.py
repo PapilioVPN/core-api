@@ -2,7 +2,10 @@
 
 from papilio_tasks.apps.events.publishers.jetstream import publisher
 
-from ...domain.events.records import TransferCreated
+from src.apps.finance.card_to_card.transfers.domain.models.events import (
+    TransferCreated,
+)
+
 from .config import BrokerConfig
 
 transfer_created = publisher(

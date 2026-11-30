@@ -6,21 +6,19 @@ import pytest
 from dishka import AsyncContainer
 from fastapi import FastAPI
 from httpx import AsyncClient
-from src.apps.finance.banking.payment_cards.app.interfaces.queries import (
-    ICardPickQuery,
-)
-from src.apps.finance.banking.payment_cards.domain.enums.records import (
-    PaymentMode,
-)
 
 from scripts.seeders.registry import registered_seeds, select_seeds
 from scripts.seeders.run import run_seeds
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
-from src.apps.core.access.users.app.interfaces.writes import (
-    IUserCreateService,
-)
+from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
 from src.apps.core.access.users.domain.dtos.crud import UserCreate
+from src.apps.finance.banking.payment_cards.app.interfaces.reads import (
+    ICardPickReader,
+)
+from src.apps.finance.banking.payment_cards.domain.enums.mode import (
+    PaymentMode,
+)
 from src.settings.config import CoreSettings
 
 pytestmark = pytest.mark.integration
@@ -47,7 +45,7 @@ def card(number: str, holder: str) -> dict[str, str]:
 async def picked(app: FastAPI, mode: PaymentMode) -> int | None:
     container = cast(AsyncContainer, app.state.dishka_container)
     async with container() as scope:
-        query = await scope.get(ICardPickQuery)
+        query = await scope.get(ICardPickReader)
         record = await query.pick(mode)
         assert await query.available(mode) is (record is not None)
     return record.id if record is not None else None

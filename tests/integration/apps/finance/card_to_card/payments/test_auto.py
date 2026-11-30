@@ -13,25 +13,27 @@ from papilio.infra.db.transaction import transaction
 from papilio.types.constants import INT64_MAX
 from papilio.utils.dates import utc_now
 
-from src.apps.finance.banking.banks.domain.models.records import BankModel
+from src.apps.finance.banking.banks.domain.models.db import BankModel
 from src.apps.finance.banking.banks.infra.pg.repositories.records import (
     BankRepository,
 )
-from src.apps.finance.banking.payment_cards.domain.models.records import (
+from src.apps.finance.banking.payment_cards.domain.models.db import (
     PaymentCardModel,
 )
 from src.apps.finance.banking.payment_cards.infra.pg.repositories.crud import (
     PaymentCardRepository,
 )
-from src.apps.finance.card_to_card.payments.app.interfaces import commands
+from src.apps.finance.card_to_card.payments.app.interfaces import writes
 from src.apps.finance.card_to_card.payments.app.interfaces.services import (
     ICardPaymentService,
 )
-from src.apps.finance.card_to_card.payments.domain.dtos.records import (
+from src.apps.finance.card_to_card.payments.domain.dtos.payments import (
     AutoPaymentCreate,
 )
-from src.apps.finance.card_to_card.payments.domain.enums.records import (
+from src.apps.finance.card_to_card.payments.domain.enums.mode import (
     PaymentMode,
+)
+from src.apps.finance.card_to_card.payments.domain.enums.status import (
     PaymentStatus,
 )
 from src.apps.finance.card_to_card.settings.app.interfaces.cache import (
@@ -40,10 +42,10 @@ from src.apps.finance.card_to_card.settings.app.interfaces.cache import (
 from src.apps.finance.card_to_card.settings.app.interfaces.services import (
     ITransferSettingsService,
 )
-from src.apps.finance.card_to_card.settings.domain.dtos.records import (
+from src.apps.finance.card_to_card.settings.domain.dtos.settings import (
     TransferSettingsWrite,
 )
-from src.apps.finance.card_to_card.settings.domain.enums.records import (
+from src.apps.finance.card_to_card.settings.domain.enums.keys import (
     SettingsKey,
 )
 from src.apps.finance.card_to_card.settings.infra.pg.repositories.crud import (
@@ -57,7 +59,7 @@ async def test_auto_payment_command(app: FastAPI, client: AsyncClient) -> None:
     container = cast(AsyncContainer, app.state.dishka_container)
     try:
         async with container() as scope:
-            command = await scope.get(commands.IAutoPaymentCommand)
+            command = await scope.get(writes.IAutoPaymentService)
             settings = await scope.get(ITransferSettingsService)
             banks = await scope.get(BankRepository)
             cards = await scope.get(PaymentCardRepository)
@@ -100,7 +102,7 @@ async def test_auto_payment_command(app: FastAPI, client: AsyncClient) -> None:
                 await cards.update_by_id(second_id, {"allow_auto": True})
 
         async with container() as scope:
-            command = await scope.get(commands.IAutoPaymentCommand)
+            command = await scope.get(writes.IAutoPaymentService)
             start = utc_now()
             payment = await command.create(
                 AutoPaymentCreate(card_id=first_id, amount=120_000)

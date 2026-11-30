@@ -11,7 +11,10 @@ from papilio.schemas.results import PagedType
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import col
 
-from ....domain.models.records import PaymentCardModel
+from src.apps.finance.banking.payment_cards.domain.models.db import (
+    PaymentCardModel,
+)
+
 from ..tables import PaymentCardTable
 
 

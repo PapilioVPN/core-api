@@ -5,8 +5,10 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from ...domain.dtos.records import CardList
-from ...domain.models.records import PaymentCardModel
+from src.apps.finance.banking.payment_cards.domain.dtos.crud import CardList
+from src.apps.finance.banking.payment_cards.domain.models.db import (
+    PaymentCardModel,
+)
 
 
 class IPaymentCardService(Protocol):

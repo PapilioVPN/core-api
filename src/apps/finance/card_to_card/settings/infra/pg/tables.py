@@ -2,7 +2,9 @@
 
 from papilio.infra.db.table import BaseTable
 
-from ...domain.models.records import TransferSettingsModel
+from src.apps.finance.card_to_card.settings.domain.models.db import (
+    TransferSettingsModel,
+)
 
 
 class CardTransferSettingsTable(TransferSettingsModel, BaseTable, table=True):

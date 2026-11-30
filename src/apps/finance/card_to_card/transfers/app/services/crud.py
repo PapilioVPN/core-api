@@ -4,8 +4,13 @@ from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 from papilio.types.constants import INT64_MAX
 
-from ...domain.dtos.records import TransferList
-from ...domain.models.records import TransferModel
+from src.apps.finance.card_to_card.transfers.domain.dtos.transfers import (
+    TransferList,
+)
+from src.apps.finance.card_to_card.transfers.domain.models.db import (
+    TransferModel,
+)
+
 from ...infra.pg.repositories.crud import TransferRepository
 
 

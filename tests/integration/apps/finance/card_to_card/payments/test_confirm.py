@@ -14,28 +14,30 @@ from papilio.infra.db.uow import PGUnitOfWork
 from papilio.utils.dates import utc_now
 from sqlalchemy import delete, select
 
-from src.apps.finance.banking.banks.domain.models.records import BankModel
+from src.apps.finance.banking.banks.domain.models.db import BankModel
 from src.apps.finance.banking.banks.infra.pg.repositories.records import (
     BankRepository,
 )
-from src.apps.finance.banking.payment_cards.domain.models.records import (
+from src.apps.finance.banking.payment_cards.domain.models.db import (
     PaymentCardModel,
 )
 from src.apps.finance.banking.payment_cards.infra.pg.repositories.crud import (
     PaymentCardRepository,
 )
-from src.apps.finance.card_to_card.payments.app.interfaces import commands
+from src.apps.finance.card_to_card.payments.app.interfaces import writes
 from src.apps.finance.card_to_card.payments.app.interfaces.services import (
     ICardPaymentService,
 )
 from src.apps.finance.card_to_card.payments.domain.dtos.review import (
     CardPaymentReview,
 )
-from src.apps.finance.card_to_card.payments.domain.enums.records import (
+from src.apps.finance.card_to_card.payments.domain.enums.mode import (
     PaymentMode,
+)
+from src.apps.finance.card_to_card.payments.domain.enums.status import (
     PaymentStatus,
 )
-from src.apps.finance.card_to_card.payments.domain.models.records import (
+from src.apps.finance.card_to_card.payments.domain.models.db import (
     CardPaymentModel,
 )
 from src.apps.finance.card_to_card.payments.infra.pg.repositories.crud import (
@@ -47,10 +49,10 @@ from src.apps.finance.card_to_card.settings.app.interfaces.cache import (
 from src.apps.finance.card_to_card.settings.app.interfaces.services import (
     ITransferSettingsService,
 )
-from src.apps.finance.card_to_card.settings.domain.dtos.records import (
+from src.apps.finance.card_to_card.settings.domain.dtos.settings import (
     TransferSettingsWrite,
 )
-from src.apps.finance.card_to_card.settings.domain.enums.records import (
+from src.apps.finance.card_to_card.settings.domain.enums.keys import (
     SettingsKey,
 )
 from src.apps.finance.card_to_card.settings.infra.pg.repositories.crud import (
@@ -59,10 +61,10 @@ from src.apps.finance.card_to_card.settings.infra.pg.repositories.crud import (
 from src.apps.finance.card_to_card.transfers.app.interfaces.services import (
     ITransferService,
 )
-from src.apps.finance.card_to_card.transfers.domain.enums.records import (
+from src.apps.finance.card_to_card.transfers.domain.enums.source import (
     TransferSource,
 )
-from src.apps.finance.card_to_card.transfers.domain.models.records import (
+from src.apps.finance.card_to_card.transfers.domain.models.db import (
     TransferModel,
 )
 from src.apps.finance.card_to_card.transfers.infra.pg.repositories import (
@@ -83,7 +85,7 @@ async def test_confirm_transfer(app: FastAPI, client: AsyncClient) -> None:
     amount = 120_007
 
     async with container() as scope:
-        command = await scope.get(commands.IConfirmTransferCommand)
+        command = await scope.get(writes.IConfirmTransferService)
         banks = await scope.get(BankRepository)
         cards = await scope.get(PaymentCardRepository)
         payments = await scope.get(CardPaymentRepository)
@@ -182,7 +184,7 @@ async def test_confirm_transfer(app: FastAPI, client: AsyncClient) -> None:
                     auto_confirm=True, digits=4, window_minutes=30
                 ),
             )
-            command = await scope.get(commands.IConfirmTransferCommand)
+            command = await scope.get(writes.IConfirmTransferService)
             for id in skipped:
                 assert await command.confirm(id) is None
             with pytest.raises(RuntimeError, match="rollback confirm"):
@@ -193,7 +195,7 @@ async def test_confirm_transfer(app: FastAPI, client: AsyncClient) -> None:
 
         async def confirm() -> CardPaymentModel | None:
             async with container() as scope:
-                command = await scope.get(commands.IConfirmTransferCommand)
+                command = await scope.get(writes.IConfirmTransferService)
                 result = await command.confirm(transfer_id)
                 return result
 

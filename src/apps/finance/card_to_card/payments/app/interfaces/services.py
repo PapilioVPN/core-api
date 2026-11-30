@@ -3,9 +3,14 @@
 from datetime import datetime
 from typing import Protocol
 
-from ...domain.dtos.records import CardPaymentCreate
+from src.apps.finance.card_to_card.payments.domain.dtos.payments import (
+    CardPaymentCreate,
+)
+from src.apps.finance.card_to_card.payments.domain.models.db import (
+    CardPaymentModel,
+)
+
 from ...domain.dtos.review import CardPaymentReview
-from ...domain.models.records import CardPaymentModel
 
 
 class ICardPaymentService(Protocol):

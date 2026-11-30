@@ -1,29 +1,9 @@
-"""Metadata preparation and context-owned local/S3 download contracts."""
+"""The context-owned file transfer contract."""
 
 from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
-from src.apps.core.storage.files.domain.results.downloads import (
-    FileDownload,
-    PreparedFileDownload,
-)
-
-
-class IFileDownloadExecution(Protocol):
-    async def prepare(self, id: int) -> PreparedFileDownload:
-        """Resolve trusted logical/content records in a short SQL request.
-
-        Args:
-            id: Internal logical file identity, authorized by the consumer.
-        Returns:
-            Materialized metadata plus S3 access configuration when required;
-            no live database resources leave preparation.
-        Raises:
-            NotFoundException: A file/content record or original provider
-                configuration is absent.
-            ValidationException: Recorded S3 location/configuration is invalid.
-        """
-        ...
+from src.apps.core.storage.files.domain.models.downloads import FileDownload
 
 
 class IFileDownload(Protocol):
@@ -40,7 +20,6 @@ class IFileDownload(Protocol):
             NotFoundException: A file/content record or original provider
                 configuration is absent.
             ValidationException: Recorded S3 location/configuration is invalid.
-            RuntimeError: An ambient SQL transaction would cross streaming.
             Exception: File/SDK access fails; stored metadata is preserved.
         """
         ...

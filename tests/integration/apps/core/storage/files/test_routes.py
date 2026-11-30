@@ -21,9 +21,7 @@ from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
 from src.apps.core.access.roles.domain.dtos.role_scopes import RoleScopeCreate
 from src.apps.core.access.scopes.app.interfaces.services import IScopeService
 from src.apps.core.access.scopes.domain.dtos.crud import ScopeCreate
-from src.apps.core.access.users.app.interfaces.writes import (
-    IUserCreateService,
-)
+from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
 from src.apps.core.access.users.domain.dtos.crud import UserCreate
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
@@ -108,6 +106,14 @@ async def test_local_and_s3(
         )
 
     assert (await client.get(CONFIG, headers=headers)).status_code == 404
+    for path in (f"{PROVIDERS}/key?key=missing", f"{PROVIDERS}/active"):
+        optional = await client.get(path, headers=headers)
+        assert optional.status_code == 200, optional.text
+        assert optional.json() == {"success": True}
+    missing = await client.get(f"{PROVIDERS}/99999999", headers=headers)
+    assert missing.status_code == 404, missing.text
+    assert missing.json()["success"] is False
+    assert "data" not in missing.json()
     selected = await client.put(
         CONFIG, headers=headers, json={"backend": "local"}
     )

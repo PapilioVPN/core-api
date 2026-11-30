@@ -7,12 +7,15 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
-from ...domain.dtos.records import (
+from src.apps.finance.banking.card_prefixes.domain.dtos.crud import (
     CardPrefixCreate,
     CardPrefixList,
     CardPrefixUpdate,
 )
-from ...domain.models.records import CardPrefixModel
+from src.apps.finance.banking.card_prefixes.domain.models.db import (
+    CardPrefixModel,
+)
+
 from ...infra.pg.repositories.crud import CardPrefixRepository
 
 

@@ -3,12 +3,14 @@
 from dishka import Provider, Scope, provide
 
 from .app.interfaces.cache import ITransferSettingsCache
-from .app.interfaces.queries import ITransferSettingsQuery
-from .app.interfaces.services import ITransferSettingsService
-from .app.queries.records import TransferSettingsQuery
+from .app.interfaces.services import (
+    ITransferSettingsReaderService,
+    ITransferSettingsService,
+)
 from .app.services.crud import TransferSettingsService
+from .app.services.reader import TransferSettingsReaderService
 from .infra.pg.repositories.crud import TransferSettingsRepository
-from .infra.redis.repositories.records import TransferSettingsCache
+from .infra.redis.store import TransferSettingsCache
 
 
 class TransferSettingsProvider(Provider):
@@ -21,4 +23,6 @@ class TransferSettingsProvider(Provider):
     service = provide(
         TransferSettingsService, provides=ITransferSettingsService
     )
-    query = provide(TransferSettingsQuery, provides=ITransferSettingsQuery)
+    reader = provide(
+        TransferSettingsReaderService, provides=ITransferSettingsReaderService
+    )

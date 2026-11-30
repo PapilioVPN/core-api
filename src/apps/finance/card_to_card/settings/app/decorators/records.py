@@ -4,7 +4,10 @@ from collections.abc import Awaitable, Callable, Coroutine
 from functools import wraps
 from typing import Any, Concatenate
 
-from ...domain.models.records import TransferSettingsModel
+from src.apps.finance.card_to_card.settings.domain.models.db import (
+    TransferSettingsModel,
+)
+
 from ..interfaces.cache import ITransferSettingsCacheOwner
 
 

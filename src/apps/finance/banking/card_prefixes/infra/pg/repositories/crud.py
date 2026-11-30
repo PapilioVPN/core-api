@@ -9,7 +9,7 @@ from papilio.schemas.results import PagedType
 from sqlalchemy.sql import ColumnElement
 from sqlmodel import col
 
-from src.apps.finance.banking.card_prefixes.domain.models.records import (
+from src.apps.finance.banking.card_prefixes.domain.models.db import (
     CardPrefixModel,
 )
 from src.apps.finance.banking.card_prefixes.infra.pg.tables import (

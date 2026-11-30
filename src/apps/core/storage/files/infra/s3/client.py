@@ -101,12 +101,19 @@ class S3Clients(AsyncResource):
                 entry.users -= 1
 
     async def _evict_idle(self) -> None:
-        for key, entry in self._clients.items():
-            if entry.users == 0:
-                with CancelScope(shield=True):
-                    del self._clients[key]
-                    await entry.client.close()
-                break
+        idle = next(
+            (
+                (key, entry)
+                for key, entry in self._clients.items()
+                if not entry.users
+            ),
+            None,
+        )
+        if idle is not None:
+            key, entry = idle
+            with CancelScope(shield=True):
+                del self._clients[key]
+                await entry.client.close()
 
     async def aclose(self) -> None:
         """Close the cached SDK clients when the application exits."""

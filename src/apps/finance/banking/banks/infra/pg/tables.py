@@ -3,7 +3,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index
 
-from ...domain.models.records import BankModel
+from src.apps.finance.banking.banks.domain.models.db import BankModel
 
 
 class BankTable(BankModel, BaseTable, table=True):

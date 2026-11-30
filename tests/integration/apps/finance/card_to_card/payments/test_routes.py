@@ -13,38 +13,40 @@ from papilio.infra.db.transaction import transaction
 from papilio.infra.db.uow import PGUnitOfWork
 from papilio.utils.dates import utc_now
 from sqlalchemy import delete, select
-from src.apps.finance.banking.banks.domain.models.records import BankModel
-from src.apps.finance.banking.payment_cards.domain.models.records import (
-    PaymentCardModel,
-)
-from src.apps.finance.card_to_card.payments.domain.dtos.records import (
-    CardPaymentCreate,
-)
-from src.apps.finance.card_to_card.payments.domain.enums.records import (
-    PaymentMode,
-    PaymentStatus,
-)
-from src.apps.finance.card_to_card.payments.domain.models.records import (
-    CardPaymentModel,
-)
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
 from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
+from src.apps.finance.banking.banks.domain.models.db import BankModel
 from src.apps.finance.banking.banks.infra.pg.repositories.records import (
     BankRepository,
+)
+from src.apps.finance.banking.payment_cards.domain.models.db import (
+    PaymentCardModel,
 )
 from src.apps.finance.banking.payment_cards.infra.pg.repositories.crud import (
     PaymentCardRepository,
 )
-from src.apps.finance.card_to_card.payments.app.interfaces import commands
+from src.apps.finance.card_to_card.payments.app.interfaces import writes
 from src.apps.finance.card_to_card.payments.app.interfaces.services import (
     ICardPaymentService,
 )
+from src.apps.finance.card_to_card.payments.domain.dtos.payments import (
+    CardPaymentCreate,
+)
 from src.apps.finance.card_to_card.payments.domain.dtos.review import (
     CardPaymentReview,
+)
+from src.apps.finance.card_to_card.payments.domain.enums.mode import (
+    PaymentMode,
+)
+from src.apps.finance.card_to_card.payments.domain.enums.status import (
+    PaymentStatus,
+)
+from src.apps.finance.card_to_card.payments.domain.models.db import (
+    CardPaymentModel,
 )
 from src.apps.finance.card_to_card.payments.infra.pg.repositories.crud import (
     CardPaymentRepository,
@@ -71,6 +73,15 @@ async def test_card_payment_routes(app: FastAPI, client: AsyncClient) -> None:
     assert (await client.get(PAYMENTS)).status_code == 403
     scopes["finance"] = AdminPermission.READ
 
+    response = await client.get(PAYMENTS, params={"per_page": 1})
+    assert response.status_code == 200, response.text
+    before = {
+        facet["key"]: {
+            option["id"]: option["count"] for option in facet["options"]
+        }
+        for facet in response.json()["meta"]["filters"]
+    }
+
     container = cast(AsyncContainer, app.state.dishka_container)
     async with container() as scope:
         banks = await scope.get(BankRepository)
@@ -86,7 +97,7 @@ async def test_card_payment_routes(app: FastAPI, client: AsyncClient) -> None:
                     holder_name="Test Holder",
                 )
             )
-        command = await scope.get(commands.IManualPaymentCommand)
+        command = await scope.get(writes.IManualPaymentService)
         first = await command.create(
             CardPaymentCreate(
                 card_id=card.id, amount=120_000, receipt_url="/media/first.png"
@@ -109,9 +120,32 @@ async def test_card_payment_routes(app: FastAPI, client: AsyncClient) -> None:
         assert response.status_code == 200, response.text
         body = response.json()
         assert [item["id"] for item in body["data"]] == [second.id]
-        assert body["meta"]["total_items"] == 2
+        assert body["meta"]["pager"]["total_items"] == 2
+        assert body["meta"]["pager"]["has_next"] is True
+        options = {item["key"]: item for item in body["meta"]["filters"]}
+        assert {item["type"] for item in options.values()} == {"checkbox"}
+        assert {"id": card.id, "label": "Test Holder", "count": 2} in options[
+            "card_id"
+        ]["options"]
+        assert {
+            "id": "pending",
+            "label": "در انتظار پرداخت",
+            "count": before["status"].get("pending", 0) + 2,
+        } in options["status"]["options"]
+        assert {
+            "id": "manual",
+            "label": "دستی",
+            "count": before["mode"].get("manual", 0) + 2,
+        } in options["mode"]["options"]
         oldest = await client.get(PAYMENTS, params={**params, "page": 2})
         assert [item["id"] for item in oldest.json()["data"]] == [first.id]
+        no_matches = await client.get(
+            PAYMENTS, params={**params, "status": "confirmed"}
+        )
+        assert no_matches.status_code == 200, no_matches.text
+        assert no_matches.json()["data"] == []
+        assert no_matches.json()["meta"]["pager"]["total_items"] == 0
+        assert no_matches.json()["meta"]["filters"] == body["meta"]["filters"]
         assert (
             await client.get(PAYMENTS, params={"per_page": 101})
         ).status_code == 422
@@ -179,7 +213,7 @@ async def test_card_payment_routes(app: FastAPI, client: AsyncClient) -> None:
                 expired_id = expired.id
             since = auto.created_at.isoformat()
             until = (auto.created_at + timedelta(minutes=1)).isoformat()
-            review = await scope.get(commands.IReviewPaymentCommand)
+            review = await scope.get(writes.IReviewPaymentService)
             with pytest.raises(RuntimeError, match="rollback review"):
                 async with transaction():
                     await review.review(
@@ -213,6 +247,24 @@ async def test_card_payment_routes(app: FastAPI, client: AsyncClient) -> None:
         assert record["expires_at"] is not None
         assert record["status"] == "pending"
 
+        multiple = await client.get(
+            PAYMENTS,
+            params=[
+                ("card_id", card.id),
+                ("card_id", 2**63 - 1),
+                ("status", "pending"),
+                ("status", "confirmed"),
+                ("mode", "manual"),
+                ("mode", "auto"),
+            ],
+        )
+        assert multiple.status_code == 200, multiple.text
+        assert {item["id"] for item in multiple.json()["data"]} == {
+            first.id,
+            auto_id,
+            expired_id,
+        }
+
         filters = {
             "mode": "auto",
             "card_id": card.id,
@@ -232,12 +284,14 @@ async def test_card_payment_routes(app: FastAPI, client: AsyncClient) -> None:
             matches = await client.get(PAYMENTS, params=filters | extra)
             assert matches.status_code == 200, matches.text
             assert [item["id"] for item in matches.json()["data"]] == expected
-            assert matches.json()["meta"]["total_items"] == len(expected)
+            assert matches.json()["meta"]["pager"]["total_items"] == len(
+                expected
+            )
         paged = await client.get(
             PAYMENTS, params=filters | {"per_page": 1, "page": 2}
         )
         assert [item["id"] for item in paged.json()["data"]] == [auto_id]
-        assert paged.json()["meta"]["total_items"] == 2
+        assert paged.json()["meta"]["pager"]["total_items"] == 2
         open_window = await client.get(
             PAYMENTS, params={"expired": "false", "card_id": card.id}
         )

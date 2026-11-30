@@ -2,12 +2,16 @@
 
 from typing import Protocol
 
-from ...domain.dtos.records import (
+from src.apps.finance.card_to_card.settings.domain.dtos.settings import (
     TransferSettingsUpdate,
     TransferSettingsWrite,
 )
-from ...domain.enums.records import SettingsKey
-from ...domain.models.records import TransferSettingsModel
+from src.apps.finance.card_to_card.settings.domain.enums.keys import (
+    SettingsKey,
+)
+from src.apps.finance.card_to_card.settings.domain.models.db import (
+    TransferSettingsModel,
+)
 
 
 class ITransferSettingsService(Protocol):
@@ -20,3 +24,7 @@ class ITransferSettingsService(Protocol):
     async def update(
         self, key: SettingsKey, data: TransferSettingsUpdate
     ) -> TransferSettingsModel: ...
+
+
+class ITransferSettingsReaderService(Protocol):
+    async def get(self, key: SettingsKey) -> TransferSettingsModel: ...

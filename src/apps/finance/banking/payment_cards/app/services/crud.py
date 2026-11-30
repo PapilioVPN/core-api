@@ -6,8 +6,11 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
-from ...domain.dtos.records import CardList
-from ...domain.models.records import PaymentCardModel
+from src.apps.finance.banking.payment_cards.domain.dtos.crud import CardList
+from src.apps.finance.banking.payment_cards.domain.models.db import (
+    PaymentCardModel,
+)
+
 from ...infra.pg.repositories.crud import PaymentCardRepository
 
 
