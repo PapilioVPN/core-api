@@ -2,17 +2,17 @@
 
 from papilio.schemas.results import PagedType
 
+from src.apps.shop.products.services.app.interfaces.repositories import (
+    IPublicServiceReader,
+)
 from src.apps.shop.products.services.domain.dtos.public import (
     PublicServiceSearch,
 )
 from src.apps.shop.products.services.domain.models.public import PublicService
-from src.apps.shop.products.services.infra.pg.repositories.public import (
-    PublicServiceReader,
-)
 
 
 class PublicServiceSearchService:
-    def __init__(self, reader: PublicServiceReader) -> None:
+    def __init__(self, reader: IPublicServiceReader) -> None:
         """Bind the public service search reader.
 
         Args:

@@ -6,21 +6,21 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
+from src.apps.shop.products.services.app.interfaces.repositories import (
+    IServiceRepository,
+)
 from src.apps.shop.products.services.domain.dtos.crud import (
     ServiceCreate,
     ServiceList,
     ServiceUpdate,
 )
 from src.apps.shop.products.services.domain.models.db import ServiceModel
-from src.apps.shop.products.services.infra.pg.repositories.crud import (
-    ServiceRepository,
-)
 
 
 class ShopService(IDChecks[ServiceModel]):
     entity = "Service"
 
-    def __init__(self, repo: ServiceRepository) -> None:
+    def __init__(self, repo: IServiceRepository) -> None:
         """Bind the request's service repository."""
         self.repo = repo
 
