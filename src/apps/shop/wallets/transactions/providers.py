@@ -1,6 +1,10 @@
 """Bind the wallet journal through native request-scoped providers."""
 
-from dishka import Provider, Scope, provide
+from dishka import AnyOf, Provider, Scope, provide
+
+from src.apps.shop.wallets.transactions.app.interfaces.repositories import (
+    IWalletTransactionRepository,
+)
 
 from .app.interfaces.post import IWalletCreditService, IWalletDebitService
 from .app.interfaces.services import IWalletTransactionService
@@ -12,7 +16,12 @@ from .infra.pg.repositories.crud import WalletTransactionRepository
 class WalletTransactionProvider(Provider):
     scope = Scope.REQUEST
 
-    repo = provide(WalletTransactionRepository)
+    repo = provide(
+        WalletTransactionRepository,
+        provides=AnyOf[
+            WalletTransactionRepository, IWalletTransactionRepository
+        ],
+    )
     service = provide(
         WalletTransactionService, provides=IWalletTransactionService
     )

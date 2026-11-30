@@ -1,14 +1,15 @@
 """Own persisted wallet transaction records."""
 
+from src.apps.shop.wallets.transactions.app.interfaces.repositories import (
+    IWalletTransactionRepository,
+)
 from src.apps.shop.wallets.transactions.domain.models.db import (
     WalletTransactionModel,
 )
 
-from ...infra.pg.repositories.crud import WalletTransactionRepository
-
 
 class WalletTransactionService:
-    def __init__(self, repo: WalletTransactionRepository) -> None:
+    def __init__(self, repo: IWalletTransactionRepository) -> None:
         """Bind the wallet transaction repository."""
         self.repo = repo
 
