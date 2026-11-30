@@ -6,20 +6,20 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
+from src.apps.shop.products.volumes.app.interfaces.repositories import (
+    IVolumeRepository,
+)
 from src.apps.shop.products.volumes.domain.dtos.volumes import (
     VolumeCreate,
     VolumeList,
 )
 from src.apps.shop.products.volumes.domain.models.db import VolumeModel
-from src.apps.shop.products.volumes.infra.pg.repositories.crud import (
-    VolumeRepository,
-)
 
 
 class VolumeService(IDChecks[VolumeModel]):
     entity = "Volume"
 
-    def __init__(self, repo: VolumeRepository) -> None:
+    def __init__(self, repo: IVolumeRepository) -> None:
         """Bind the request's volume repository."""
         self.repo = repo
 

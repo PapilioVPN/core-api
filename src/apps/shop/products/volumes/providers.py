@@ -2,6 +2,9 @@
 
 from dishka import Provider, Scope, provide
 
+from src.apps.shop.products.volumes.app.interfaces.repositories import (
+    IVolumeRepository,
+)
 from src.apps.shop.products.volumes.app.interfaces.services import (
     IVolumeService,
 )
@@ -14,5 +17,5 @@ from src.apps.shop.products.volumes.infra.pg.repositories.crud import (
 class VolumesProvider(Provider):
     scope = Scope.REQUEST
 
-    repo = provide(VolumeRepository)
+    repo = provide(VolumeRepository, provides=IVolumeRepository)
     volumes = provide(VolumeService, provides=IVolumeService)
