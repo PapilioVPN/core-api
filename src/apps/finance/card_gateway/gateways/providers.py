@@ -1,6 +1,6 @@
 """Bind card gateway administration to the native request scope."""
 
-from dishka import Provider, Scope, provide
+from dishka import AnyOf, Provider, Scope, provide
 from papilio.infra.redis.client import RedisClient
 
 from src.apps.finance.card_gateway.gateways.domain.enums.kind import (
@@ -17,6 +17,10 @@ from .app.interfaces.configs import (
     IGatewayConfigService,
 )
 from .app.interfaces.reader import IGatewayConfigReaderService
+from .app.interfaces.repositories import (
+    IConfigRepository,
+    IGatewayRepository,
+)
 from .app.interfaces.services import IGatewayService
 from .app.interfaces.writes import (
     IGatewayCreateService,
@@ -36,8 +40,11 @@ from .infra.pg.repositories.crud import GatewayRepository
 class GatewaysProvider(Provider):
     scope = Scope.REQUEST
 
-    repo = provide(GatewayRepository)
-    config_repo = provide(ConfigRepository)
+    repo = provide(
+        GatewayRepository,
+        provides=AnyOf[GatewayRepository, IGatewayRepository],
+    )
+    config_repo = provide(ConfigRepository, provides=IConfigRepository)
     config_records = provide(ConfigService, provides=IConfigService)
     gateways = provide(GatewayService, provides=IGatewayService)
     create = provide(GatewayCreateService, provides=IGatewayCreateService)

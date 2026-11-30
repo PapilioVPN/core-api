@@ -17,8 +17,10 @@ from src.apps.finance.card_gateway.payments.domain.models.link import (
 )
 
 from ....gateways.app.interfaces.configs import IGatewayConfigService
-from ...infra.pg.repositories.crud import PaymentRepository
 from ..interfaces.link import IVarizaClient
+from ..interfaces.repositories import (
+    IPaymentRepository,
+)
 
 
 class LinkPipeline:
@@ -53,7 +55,7 @@ class LinkPipeline:
         self,
         id: int,
         *,
-        payments: PaymentRepository = Inject(),
+        payments: IPaymentRepository = Inject(),
         configs: IGatewayConfigService = Inject(),
     ) -> LinkPreparation:
         """Read a valid existing link or claim a new outbound attempt.
@@ -101,7 +103,7 @@ class LinkPipeline:
         id: int,
         result: LinkResult,
         *,
-        payments: PaymentRepository = Inject(),
+        payments: IPaymentRepository = Inject(),
     ) -> LinkResult:
         """Persist a confirmed link or release a definitively failed claim.
 

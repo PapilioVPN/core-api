@@ -9,16 +9,18 @@ from src.apps.finance.card_gateway.gateways.domain.enums.kind import (
 )
 from src.apps.finance.card_gateway.gateways.domain.models.db import ConfigModel
 
-from ...infra.pg.repositories.configs import ConfigRepository
 from ..decorators.configs import forget_cache
 from ..interfaces.cache import IGatewayConfigCache
+from ..interfaces.repositories import (
+    IConfigRepository,
+)
 
 
 class ConfigService(Checks[ConfigModel]):
     entity = "GatewayConfig"
 
     def __init__(
-        self, repo: ConfigRepository, cache: IGatewayConfigCache
+        self, repo: IConfigRepository, cache: IGatewayConfigCache
     ) -> None:
         self.repo = repo
         self.cache = cache

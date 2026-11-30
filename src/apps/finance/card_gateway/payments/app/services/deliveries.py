@@ -7,11 +7,13 @@ from src.apps.finance.card_gateway.payments.domain.models.db import (
 )
 
 from ...domain.dtos.paid import PaidDelivery
-from ...infra.pg.repositories.deliveries import DeliveryRepository
+from ..interfaces.repositories import (
+    IDeliveryRepository,
+)
 
 
 class DeliveryService:
-    def __init__(self, repo: DeliveryRepository) -> None:
+    def __init__(self, repo: IDeliveryRepository) -> None:
         self.repo = repo
 
     async def record(self, delivery: PaidDelivery) -> int | None:

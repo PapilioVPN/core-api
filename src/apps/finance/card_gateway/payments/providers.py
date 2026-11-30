@@ -1,11 +1,15 @@
 """Bind hosted payment requests and provider adapters."""
 
-from dishka import Provider, Scope, provide
+from dishka import AnyOf, Provider, Scope, provide
 
 from .app.interfaces.confirm import IConfirmPaymentService
 from .app.interfaces.link import (
     ICreateLinkService,
     IVarizaClient,
+)
+from .app.interfaces.repositories import (
+    IDeliveryRepository,
+    IPaymentRepository,
 )
 from .app.interfaces.services import IDeliveryService, IPaymentService
 from .app.interfaces.webhook import IVarizaWebhookCodec, IVarizaWebhookService
@@ -23,8 +27,11 @@ from .infra.variza.webhook import VarizaWebhookCodec
 class PaymentsProvider(Provider):
     scope = Scope.REQUEST
 
-    repo = provide(PaymentRepository)
-    delivery_repo = provide(DeliveryRepository)
+    repo = provide(
+        PaymentRepository,
+        provides=AnyOf[PaymentRepository, IPaymentRepository],
+    )
+    delivery_repo = provide(DeliveryRepository, provides=IDeliveryRepository)
     payments = provide(PaymentService, provides=IPaymentService)
     deliveries = provide(DeliveryService, provides=IDeliveryService)
     webhook_codec = provide(

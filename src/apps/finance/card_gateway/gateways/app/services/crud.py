@@ -17,13 +17,15 @@ from src.apps.finance.card_gateway.gateways.domain.models.db import (
     GatewayModel,
 )
 
-from ...infra.pg.repositories.crud import GatewayRepository
+from ..interfaces.repositories import (
+    IGatewayRepository,
+)
 
 
 class GatewayService(IDChecks[GatewayModel]):
     entity = "CardGateway"
 
-    def __init__(self, repo: GatewayRepository) -> None:
+    def __init__(self, repo: IGatewayRepository) -> None:
         self.repo = repo
 
     @handle_conflicts(message="This gateway kind already exists.")

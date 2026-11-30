@@ -14,13 +14,15 @@ from src.apps.finance.card_gateway.payments.domain.models.detail import (
 )
 
 from ...domain.dtos.paid import PaidTransfer
-from ...infra.pg.repositories.crud import PaymentRepository
+from ..interfaces.repositories import (
+    IPaymentRepository,
+)
 
 
 class PaymentService(IDChecks[PaymentModel]):
     entity = "CardGatewayPayment"
 
-    def __init__(self, repo: PaymentRepository) -> None:
+    def __init__(self, repo: IPaymentRepository) -> None:
         self.repo = repo
 
     async def get_by_id(self, id: int) -> PaymentDetails:
