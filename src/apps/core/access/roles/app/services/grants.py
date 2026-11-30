@@ -8,7 +8,7 @@ from papilio.schemas.results import BatchResultType
 
 from src.apps.core.access.audit.app.interfaces.records import IAuditWriter
 from src.apps.core.access.audit.domain.enums.actions import AuditAction
-from src.apps.core.access.audit.domain.models.events import AuditEvent
+from src.apps.core.access.roles.app.helper.mappers import RoleScopeMapper
 from src.apps.core.access.roles.app.interfaces.services import (
     IRoleScopeService,
     IRoleService,
@@ -24,17 +24,6 @@ from src.apps.core.access.roles.domain.dtos.role_scopes import (
 )
 from src.apps.core.access.roles.domain.models.db import RoleScopeModel
 from src.apps.core.access.scopes.app.interfaces.services import IScopeService
-
-
-def _event(action: AuditAction, row: RoleScopeModel) -> AuditEvent:
-    """Capture the exact assignment returned by the mutation."""
-    return AuditEvent(
-        action,
-        row.id,
-        role_id=row.role_id,
-        scope_id=row.scope_id,
-        permissions=row.permissions,
-    )
 
 
 class RoleScopeCreateService:
@@ -73,7 +62,7 @@ class RoleScopeCreateService:
         await self.scopes.get_by_id(data.scope_id)
         row = await self.assignments.create(role_id, data)
         await self.audit.record(
-            actor_id, _event(AuditAction.ROLE_SCOPE_CREATE, row)
+            actor_id, RoleScopeMapper.event(AuditAction.ROLE_SCOPE_CREATE, row)
         )
         return row
 
@@ -113,7 +102,7 @@ class RoleScopeUpdateService:
         await self.scopes.get_by_id(data.scope_id)
         row = await self.assignments.update(role_id, data)
         await self.audit.record(
-            actor_id, _event(AuditAction.ROLE_SCOPE_UPDATE, row)
+            actor_id, RoleScopeMapper.event(AuditAction.ROLE_SCOPE_UPDATE, row)
         )
         return row
 
@@ -153,7 +142,7 @@ class RoleScopeRemoveService:
         await self.scopes.get_by_id(scope_id)
         row = await self.assignments.remove(role_id, scope_id)
         await self.audit.record(
-            actor_id, _event(AuditAction.ROLE_SCOPE_REMOVE, row)
+            actor_id, RoleScopeMapper.event(AuditAction.ROLE_SCOPE_REMOVE, row)
         )
         return row
 
@@ -210,7 +199,7 @@ class RoleScopeBatchCreateService(RoleScopeChecks):
         await self.audit.record_many(
             actor_id,
             [
-                _event(AuditAction.ROLE_SCOPE_CREATE, row)
+                RoleScopeMapper.event(AuditAction.ROLE_SCOPE_CREATE, row)
                 for row in result.items
             ],
         )
@@ -263,7 +252,7 @@ class RoleScopeBatchUpdateService(RoleScopeChecks):
         await self.audit.record_many(
             actor_id,
             [
-                _event(AuditAction.ROLE_SCOPE_UPDATE, row)
+                RoleScopeMapper.event(AuditAction.ROLE_SCOPE_UPDATE, row)
                 for row in result.items
             ],
         )
