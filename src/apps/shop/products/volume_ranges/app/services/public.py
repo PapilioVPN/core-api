@@ -3,15 +3,15 @@
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import Checks
 
-from src.apps.shop.products.volume_ranges.domain.models.records import (
+from src.apps.shop.products.volume_ranges.domain.models.db import (
     VolumeRangeModel,
 )
-from src.apps.shop.products.volume_ranges.infra.pg.readers.public import (
+from src.apps.shop.products.volume_ranges.infra.pg.repositories.public import (
     PublicRangeReader,
 )
 
 
-class PublicRangeQuery(Checks[PagedType[VolumeRangeModel]]):
+class PublicRangeReaderService(Checks[PagedType[VolumeRangeModel]]):
     entity = "Service"
 
     def __init__(self, reader: PublicRangeReader) -> None:

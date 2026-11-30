@@ -6,7 +6,7 @@ from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import PageType, PerPageType
 from pydantic import model_validator
 
-from src.apps.shop.products.volume_ranges.domain.types.records import (
+from src.apps.shop.products.volume_ranges.domain.dtos.units import (
     DayType,
     RateType,
     VolumeInput,

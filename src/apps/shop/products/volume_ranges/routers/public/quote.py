@@ -7,8 +7,8 @@ from fastapi import APIRouter, Query
 from papilio.api.responses.envelope import APIResponse
 from papilio.types.aliases import IdType
 
-from src.apps.shop.products.volume_ranges.app.interfaces.queries import (
-    IQuoteQuery,
+from src.apps.shop.products.volume_ranges.app.interfaces.reads import (
+    IQuoteService,
 )
 from src.apps.shop.products.volume_ranges.domain.dtos.quote import QuoteInput
 from src.apps.shop.products.volume_ranges.routers.schemas.quote import (
@@ -25,7 +25,7 @@ router = APIRouter(
 async def get_quote(
     service_id: IdType,
     data: Annotated[QuoteInput, Query()],
-    query: FromDishka[IQuoteQuery],
+    query: FromDishka[IQuoteService],
 ) -> APIResponse[QuoteOutput, None]:
     """Read the current price for a volume and optional duration.
 

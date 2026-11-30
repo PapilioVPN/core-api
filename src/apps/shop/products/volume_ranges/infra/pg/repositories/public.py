@@ -6,7 +6,7 @@ from sqlalchemy import and_, func, select
 from sqlmodel import col
 
 from src.apps.shop.products.services.infra.pg.tables import ServiceTable
-from src.apps.shop.products.volume_ranges.domain.models.records import (
+from src.apps.shop.products.volume_ranges.domain.models.db import (
     VolumeRangeModel,
 )
 from src.apps.shop.products.volume_ranges.infra.pg.sql.public import (

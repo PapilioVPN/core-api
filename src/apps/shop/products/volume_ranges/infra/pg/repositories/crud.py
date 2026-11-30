@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import col
 
-from src.apps.shop.products.volume_ranges.domain.models.records import (
+from src.apps.shop.products.volume_ranges.domain.models.db import (
     VolumeRangeModel,
 )
 from src.apps.shop.products.volume_ranges.infra.pg.tables import (

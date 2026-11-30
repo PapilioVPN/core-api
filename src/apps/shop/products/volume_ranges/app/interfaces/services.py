@@ -4,11 +4,11 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from src.apps.shop.products.volume_ranges.domain.dtos.records import (
+from src.apps.shop.products.volume_ranges.domain.dtos.ranges import (
     RangeList,
     RangeWrite,
 )
-from src.apps.shop.products.volume_ranges.domain.models.records import (
+from src.apps.shop.products.volume_ranges.domain.models.db import (
     VolumeRangeModel,
 )
 

@@ -3,7 +3,7 @@
 from papilio.infra.db.repositories.backends.postgresql import PGReader
 from sqlmodel import col
 
-from src.apps.shop.products.volume_ranges.domain.models.records import (
+from src.apps.shop.products.volume_ranges.domain.models.db import (
     VolumeRangeModel,
 )
 from src.apps.shop.products.volume_ranges.infra.pg.sql.public import (

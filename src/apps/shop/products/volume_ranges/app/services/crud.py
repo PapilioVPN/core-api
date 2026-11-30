@@ -5,11 +5,11 @@ from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 from papilio.types.constants import INT64_MAX
 
-from src.apps.shop.products.volume_ranges.domain.dtos.records import (
+from src.apps.shop.products.volume_ranges.domain.dtos.ranges import (
     RangeList,
     RangeWrite,
 )
-from src.apps.shop.products.volume_ranges.domain.models.records import (
+from src.apps.shop.products.volume_ranges.domain.models.db import (
     VolumeRangeModel,
 )
 from src.apps.shop.products.volume_ranges.infra.pg.repositories.crud import (

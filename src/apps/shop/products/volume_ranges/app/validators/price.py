@@ -3,7 +3,7 @@
 from papilio.errors.exceptions import ValidationException
 from papilio.types.constants import INT64_MAX
 
-from src.apps.shop.products.volume_ranges.domain.types.records import (
+from src.apps.shop.products.volume_ranges.domain.dtos.units import (
     GIB,
     MIN_PRICE,
 )

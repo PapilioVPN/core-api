@@ -7,18 +7,16 @@ from src.apps.shop.products.volume_ranges.app.validators.quote import (
     validate_quote,
 )
 from src.apps.shop.products.volume_ranges.domain.dtos.quote import QuoteInput
-from src.apps.shop.products.volume_ranges.domain.models.records import (
+from src.apps.shop.products.volume_ranges.domain.models.db import (
     VolumeRangeModel,
 )
-from src.apps.shop.products.volume_ranges.domain.results.quote import (
-    RangeQuote,
-)
-from src.apps.shop.products.volume_ranges.infra.pg.readers.quote import (
+from src.apps.shop.products.volume_ranges.domain.models.quote import RangeQuote
+from src.apps.shop.products.volume_ranges.infra.pg.repositories.quote import (
     QuoteReader,
 )
 
 
-class QuoteQuery(Checks[VolumeRangeModel]):
+class QuoteService(Checks[VolumeRangeModel]):
     entity = "VolumeRange"
 
     def __init__(self, reader: QuoteReader) -> None:

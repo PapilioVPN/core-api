@@ -11,14 +11,14 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.shop.products.volume_ranges.app.interfaces.commands import (
-    IRangeCreateCommand,
-    IRangeReplaceCommand,
+from src.apps.shop.products.volume_ranges.app.interfaces.edit import (
+    IRangeCreateService,
+    IRangeReplaceService,
 )
 from src.apps.shop.products.volume_ranges.app.interfaces.services import (
     IVolumeRangeService,
 )
-from src.apps.shop.products.volume_ranges.domain.dtos.records import (
+from src.apps.shop.products.volume_ranges.domain.dtos.ranges import (
     RangeList,
     RangeWrite,
 )
@@ -37,7 +37,7 @@ router = APIRouter(
 async def post_range(
     service_id: IdType,
     data: RangeWrite,
-    command: FromDishka[IRangeCreateCommand],
+    command: FromDishka[IRangeCreateService],
 ) -> APIResponse[AdminRangeOutput, None]:
     row = await command.create(service_id, data)
     return APIResponse[AdminRangeOutput, None].from_data(
@@ -74,7 +74,7 @@ async def put_range(
     service_id: IdType,
     id: IdType,
     data: RangeWrite,
-    command: FromDishka[IRangeReplaceCommand],
+    command: FromDishka[IRangeReplaceService],
 ) -> APIResponse[AdminRangeOutput, None]:
     row = await command.replace(service_id, id, data)
     return APIResponse[AdminRangeOutput, None].from_data(

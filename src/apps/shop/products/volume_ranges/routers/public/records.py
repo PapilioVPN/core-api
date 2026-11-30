@@ -6,8 +6,8 @@ from papilio.api.responses.envelope import APIResponse
 from papilio.api.responses.meta import PagerMeta
 from papilio.types.aliases import IdType, PageType, PerPageType
 
-from src.apps.shop.products.volume_ranges.app.interfaces.queries import (
-    IPublicRangeQuery,
+from src.apps.shop.products.volume_ranges.app.interfaces.reads import (
+    IPublicRangeReaderService,
 )
 from src.apps.shop.products.volume_ranges.routers.schemas.records import (
     RangeOutput,
@@ -22,7 +22,7 @@ router = APIRouter(
 @router.get("")
 async def get_ranges(
     service_id: IdType,
-    query: FromDishka[IPublicRangeQuery],
+    query: FromDishka[IPublicRangeReaderService],
     page: PageType = 1,
     per_page: PerPageType = 20,
 ) -> APIResponse[RangeOutput, PagerMeta]:

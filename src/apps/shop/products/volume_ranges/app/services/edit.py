@@ -11,13 +11,13 @@ from src.apps.shop.products.volume_ranges.app.interfaces.services import (
 from src.apps.shop.products.volume_ranges.app.validators.price import (
     validate_price,
 )
-from src.apps.shop.products.volume_ranges.domain.dtos.records import RangeWrite
-from src.apps.shop.products.volume_ranges.domain.models.records import (
+from src.apps.shop.products.volume_ranges.domain.dtos.ranges import RangeWrite
+from src.apps.shop.products.volume_ranges.domain.models.db import (
     VolumeRangeModel,
 )
 
 
-class RangeCreateCommand:
+class RangeCreateService:
     def __init__(
         self, services: IShopService, ranges: IVolumeRangeService
     ) -> None:
@@ -60,7 +60,7 @@ class RangeCreateCommand:
         return row
 
 
-class RangeReplaceCommand:
+class RangeReplaceService:
     def __init__(self, ranges: IVolumeRangeService) -> None:
         """Bind the range writer."""
         self.ranges = ranges

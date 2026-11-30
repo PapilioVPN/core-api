@@ -4,7 +4,7 @@ from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index, text
 from sqlalchemy.dialects.postgresql import ExcludeConstraint
 
-from src.apps.shop.products.volume_ranges.domain.models.records import (
+from src.apps.shop.products.volume_ranges.domain.models.db import (
     VolumeRangeModel,
 )
 

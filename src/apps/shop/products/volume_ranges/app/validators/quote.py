@@ -3,7 +3,7 @@
 from papilio.errors.exceptions import ValidationException
 
 from src.apps.shop.products.volume_ranges.domain.dtos.quote import QuoteInput
-from src.apps.shop.products.volume_ranges.domain.models.records import (
+from src.apps.shop.products.volume_ranges.domain.models.db import (
     VolumeRangeModel,
 )
 
