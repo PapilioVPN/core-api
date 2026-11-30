@@ -17,6 +17,8 @@ RETIRED_TABLES = {
     "tbl_attributes",
     "tbl_categories",
     "tbl_category_attributes",
+    "tbl_crypto_payments",
+    "tbl_crypto_rate_settings",
     "tbl_nodes",
     "tbl_volume_ranges_legacy",
     "tbl_xray_desired_revisions",
