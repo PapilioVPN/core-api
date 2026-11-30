@@ -2,9 +2,9 @@
 
 from anyio import to_thread
 
-from src.apps.core.system.health.app.helpers.measurement import measure
-from src.apps.core.system.health.domain.results.services import MeasuredResult
-from src.apps.core.system.info.domain.results.sensors import (
+from src.apps.core.system.health.app.services.measurement import Measurement
+from src.apps.core.system.health.domain.models.services import MeasuredResult
+from src.apps.core.system.info.domain.models.sensors import (
     BatteryInfo,
     FanSpeed,
     Temperature,
@@ -38,7 +38,7 @@ class SensorService:
             unsupported platforms, with elapsed milliseconds. A supported
             platform without readings yields an empty tuple.
         """
-        result = await measure(
+        result = await Measurement.run(
             to_thread.run_sync, self.reader.read_temperatures
         )
         return result
@@ -56,7 +56,9 @@ class SensorService:
             unsupported platforms, with elapsed milliseconds. A supported
             platform without readings yields an empty tuple.
         """
-        result = await measure(to_thread.run_sync, self.reader.read_fans)
+        result = await Measurement.run(
+            to_thread.run_sync, self.reader.read_fans
+        )
         return result
 
     async def read_battery(self) -> MeasuredResult[BatteryInfo | None]:
@@ -69,5 +71,7 @@ class SensorService:
             Battery metadata, or None if absent/unsupported, and elapsed
             milliseconds. Unknown/unlimited remaining seconds stay None.
         """
-        result = await measure(to_thread.run_sync, self.reader.read_battery)
+        result = await Measurement.run(
+            to_thread.run_sync, self.reader.read_battery
+        )
         return result

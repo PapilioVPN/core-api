@@ -3,16 +3,16 @@
 from pathlib import Path
 from typing import Protocol
 
-from src.apps.core.system.health.domain.results.services import MeasuredResult
-from src.apps.core.system.info.domain.results.network import (
+from src.apps.core.system.health.domain.models.services import MeasuredResult
+from src.apps.core.system.info.domain.models.network import (
     NetworkInterface,
     NetworkIoCounters,
 )
-from src.apps.core.system.info.domain.results.processes import (
+from src.apps.core.system.info.domain.models.processes import (
     ProcessInfo,
     ProcessListing,
 )
-from src.apps.core.system.info.domain.results.resources import (
+from src.apps.core.system.info.domain.models.resources import (
     CoreCpuUsage,
     CpuInfo,
     CpuUsage,
@@ -22,12 +22,12 @@ from src.apps.core.system.info.domain.results.resources import (
     SwapInfo,
     UserSession,
 )
-from src.apps.core.system.info.domain.results.sensors import (
+from src.apps.core.system.info.domain.models.sensors import (
     BatteryInfo,
     FanSpeed,
     Temperature,
 )
-from src.apps.core.system.info.domain.results.storage import (
+from src.apps.core.system.info.domain.models.storage import (
     DiskIoCounters,
     DiskPartition,
     DiskUsage,

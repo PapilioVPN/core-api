@@ -12,7 +12,7 @@ from sqlalchemy import DateTime, String, func, select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 
-from src.apps.core.system.health.domain.results.pg import PostgresServerTime
+from src.apps.core.system.health.domain.models.pg import PostgresServerTime
 
 
 class PostgresPing:

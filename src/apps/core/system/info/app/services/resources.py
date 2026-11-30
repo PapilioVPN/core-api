@@ -2,9 +2,9 @@
 
 from anyio import to_thread
 
-from src.apps.core.system.health.app.helpers.measurement import measure
-from src.apps.core.system.health.domain.results.services import MeasuredResult
-from src.apps.core.system.info.domain.results.resources import (
+from src.apps.core.system.health.app.services.measurement import Measurement
+from src.apps.core.system.health.domain.models.services import MeasuredResult
+from src.apps.core.system.info.domain.models.resources import (
     CoreCpuUsage,
     CpuInfo,
     CpuUsage,
@@ -41,7 +41,9 @@ class SystemResourcesService:
         Returns:
             Host metadata and elapsed milliseconds; uptime is seconds.
         """
-        result = await measure(to_thread.run_sync, self.reader.read_host)
+        result = await Measurement.run(
+            to_thread.run_sync, self.reader.read_host
+        )
         return result
 
     async def read_runtime(self) -> MeasuredResult[RuntimeInfo]:
@@ -53,7 +55,9 @@ class SystemResourcesService:
         Returns:
             API runtime metadata and elapsed milliseconds.
         """
-        result = await measure(to_thread.run_sync, self.reader.read_runtime)
+        result = await Measurement.run(
+            to_thread.run_sync, self.reader.read_runtime
+        )
         return result
 
     async def read_sessions(self) -> MeasuredResult[tuple[UserSession, ...]]:
@@ -65,7 +69,9 @@ class SystemResourcesService:
         Returns:
             Sessions in native order and elapsed milliseconds.
         """
-        result = await measure(to_thread.run_sync, self.reader.read_sessions)
+        result = await Measurement.run(
+            to_thread.run_sync, self.reader.read_sessions
+        )
         return result
 
     async def read_cpu(self) -> MeasuredResult[CpuInfo]:
@@ -78,7 +84,9 @@ class SystemResourcesService:
             CPU metadata and elapsed milliseconds; unavailable fields are None.
             CPU times are seconds and frequencies are MHz.
         """
-        result = await measure(to_thread.run_sync, self.reader.read_cpu)
+        result = await Measurement.run(
+            to_thread.run_sync, self.reader.read_cpu
+        )
         return result
 
     async def read_cpu_usage(
@@ -95,7 +103,7 @@ class SystemResourcesService:
         Raises:
             ValueError: The interval is not positive and finite.
         """
-        result = await measure(
+        result = await Measurement.run(
             to_thread.run_sync, self.reader.read_cpu_usage, sample_seconds
         )
         return result
@@ -115,7 +123,7 @@ class SystemResourcesService:
         Raises:
             ValueError: The interval is not positive and finite.
         """
-        result = await measure(
+        result = await Measurement.run(
             to_thread.run_sync, self.reader.read_core_usage, sample_seconds
         )
         return result
@@ -130,7 +138,9 @@ class SystemResourcesService:
             Byte counts, utilization and elapsed milliseconds. Unavailable
             platform-specific fields remain None.
         """
-        result = await measure(to_thread.run_sync, self.reader.read_memory)
+        result = await Measurement.run(
+            to_thread.run_sync, self.reader.read_memory
+        )
         return result
 
     async def read_swap(self) -> MeasuredResult[SwapInfo]:
@@ -142,5 +152,7 @@ class SystemResourcesService:
         Returns:
             Byte counts, utilization and elapsed milliseconds.
         """
-        result = await measure(to_thread.run_sync, self.reader.read_swap)
+        result = await Measurement.run(
+            to_thread.run_sync, self.reader.read_swap
+        )
         return result

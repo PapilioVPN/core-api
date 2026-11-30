@@ -2,9 +2,9 @@
 
 from anyio import to_thread
 
-from src.apps.core.system.health.app.helpers.measurement import measure
-from src.apps.core.system.health.domain.results.services import MeasuredResult
-from src.apps.core.system.info.domain.results.network import (
+from src.apps.core.system.health.app.services.measurement import Measurement
+from src.apps.core.system.health.domain.models.services import MeasuredResult
+from src.apps.core.system.info.domain.models.network import (
     NetworkInterface,
     NetworkIoCounters,
 )
@@ -36,7 +36,9 @@ class NetworkService:
             Interfaces ordered by name and elapsed milliseconds. Unavailable
             status remains None; link speeds use Mbps and sizes use bytes.
         """
-        result = await measure(to_thread.run_sync, self.reader.read_interfaces)
+        result = await Measurement.run(
+            to_thread.run_sync, self.reader.read_interfaces
+        )
         return result
 
     async def read_io_counters(
@@ -51,7 +53,7 @@ class NetworkService:
             Counters ordered by interface, or None if unavailable, with elapsed
             milliseconds. Counter values remain byte and packet/error counts.
         """
-        result = await measure(
+        result = await Measurement.run(
             to_thread.run_sync, self.reader.read_io_counters
         )
         return result
@@ -68,7 +70,7 @@ class NetworkService:
             Counters with interface=None, or None if unavailable, and elapsed
             milliseconds. Counter values remain byte and packet/error counts.
         """
-        result = await measure(
+        result = await Measurement.run(
             to_thread.run_sync, self.reader.read_total_io_counters
         )
         return result

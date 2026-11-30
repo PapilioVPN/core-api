@@ -3,7 +3,7 @@
 from src.apps.core.system.health.app.interfaces.health import (
     IPostgresHealthService,
 )
-from src.apps.core.system.health.domain.results.services import (
+from src.apps.core.system.health.domain.models.services import (
     PublicHealthResult,
     ServerTime,
 )

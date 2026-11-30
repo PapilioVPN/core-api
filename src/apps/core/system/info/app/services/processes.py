@@ -4,9 +4,9 @@ from functools import partial
 
 from anyio import to_thread
 
-from src.apps.core.system.health.app.helpers.measurement import measure
-from src.apps.core.system.health.domain.results.services import MeasuredResult
-from src.apps.core.system.info.domain.results.processes import (
+from src.apps.core.system.health.app.services.measurement import Measurement
+from src.apps.core.system.health.domain.models.services import MeasuredResult
+from src.apps.core.system.info.domain.models.processes import (
     ProcessInfo,
     ProcessListing,
 )
@@ -41,7 +41,7 @@ class ProcessService:
         Raises:
             ValueError: The identifier is not positive.
         """
-        result = await measure(
+        result = await Measurement.run(
             to_thread.run_sync, self.reader.read_process, process_id
         )
         return result
@@ -61,7 +61,7 @@ class ProcessService:
         Raises:
             ValueError: The limit is not positive.
         """
-        result = await measure(
+        result = await Measurement.run(
             to_thread.run_sync,
             partial(self.reader.read_processes, limit=limit),
         )
@@ -76,7 +76,7 @@ class ProcessService:
         Returns:
             Native process count and elapsed milliseconds.
         """
-        result = await measure(
+        result = await Measurement.run(
             to_thread.run_sync, self.reader.read_process_count
         )
         return result

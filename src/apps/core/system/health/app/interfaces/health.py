@@ -2,8 +2,8 @@
 
 from typing import Protocol
 
-from src.apps.core.system.health.domain.results.pg import PostgresServerTime
-from src.apps.core.system.health.domain.results.services import (
+from src.apps.core.system.health.domain.models.pg import PostgresServerTime
+from src.apps.core.system.health.domain.models.services import (
     HealthResult,
     PublicHealthResult,
 )

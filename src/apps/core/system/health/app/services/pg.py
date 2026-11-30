@@ -1,14 +1,9 @@
 """Measured PostgreSQL health operations on the client's owning loop."""
 
-from src.apps.core.system.health.app.helpers.measurement import measure
-from src.apps.core.system.health.app.helpers.ping import (
-    ping_result,
-    server_time_result,
-)
-from src.apps.core.system.health.domain.results.pg import PostgresServerTime
-from src.apps.core.system.health.domain.results.services import (
-    HealthResult,
-)
+from src.apps.core.system.health.app.helper.mappers import HealthMapper
+from src.apps.core.system.health.app.services.measurement import Measurement
+from src.apps.core.system.health.domain.models.pg import PostgresServerTime
+from src.apps.core.system.health.domain.models.services import HealthResult
 from src.apps.core.system.health.infra.ping.pg import PostgresPing
 
 
@@ -33,8 +28,8 @@ class PostgresHealthService:
         Returns:
             Status ok/nok, boolean availability and attempt milliseconds.
         """
-        measured = await measure(self.postgres.ping)
-        result = ping_result(measured)
+        measured = await Measurement.run(self.postgres.ping)
+        result = HealthMapper.ping(measured)
         return result
 
     async def read_server_time(
@@ -49,6 +44,6 @@ class PostgresHealthService:
             Status ok with PG clock data, or nok with None, and milliseconds.
             Unexpected errors and cancellation propagate unchanged.
         """
-        measured = await measure(self.postgres.read_server_time)
-        result = server_time_result(measured)
+        measured = await Measurement.run(self.postgres.read_server_time)
+        result = HealthMapper.server_time(measured)
         return result

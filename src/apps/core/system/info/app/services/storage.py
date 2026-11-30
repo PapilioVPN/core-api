@@ -5,9 +5,9 @@ from pathlib import Path
 
 from anyio import to_thread
 
-from src.apps.core.system.health.app.helpers.measurement import measure
-from src.apps.core.system.health.domain.results.services import MeasuredResult
-from src.apps.core.system.info.domain.results.storage import (
+from src.apps.core.system.health.app.services.measurement import Measurement
+from src.apps.core.system.health.domain.models.services import MeasuredResult
+from src.apps.core.system.info.domain.models.storage import (
     DiskIoCounters,
     DiskPartition,
     DiskUsage,
@@ -39,7 +39,7 @@ class DiskService:
         Returns:
             Partitions in native mount order and elapsed milliseconds.
         """
-        result = await measure(
+        result = await Measurement.run(
             to_thread.run_sync,
             partial(
                 self.reader.read_partitions, include_virtual=include_virtual
@@ -60,7 +60,7 @@ class DiskService:
             ValueError: The path is relative.
             OSError: Path resolution or filesystem access fails.
         """
-        result = await measure(
+        result = await Measurement.run(
             to_thread.run_sync, self.reader.read_usage, path
         )
         return result
@@ -77,7 +77,7 @@ class DiskService:
             Counters ordered by device, or None if unavailable, with elapsed
             milliseconds. Counter durations are also milliseconds.
         """
-        result = await measure(
+        result = await Measurement.run(
             to_thread.run_sync, self.reader.read_io_counters
         )
         return result
@@ -94,7 +94,7 @@ class DiskService:
             Counters with device=None, or None if unavailable, and elapsed
             milliseconds. Counter durations are also milliseconds.
         """
-        result = await measure(
+        result = await Measurement.run(
             to_thread.run_sync, self.reader.read_total_io_counters
         )
         return result
