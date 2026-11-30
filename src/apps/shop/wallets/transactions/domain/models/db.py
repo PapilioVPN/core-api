@@ -12,7 +12,7 @@ from papilio.infra.db.schema.fields import (
 )
 from sqlalchemy import func
 
-from ..enums.records import Direction
+from src.apps.shop.wallets.transactions.domain.enums.direction import Direction
 
 
 class WalletTransactionModel(IdentifiedEntity):

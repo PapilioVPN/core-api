@@ -5,7 +5,10 @@ from papilio.infra.db.repositories.backends.postgresql import (
 )
 from sqlmodel import col
 
-from ....domain.models.records import WalletTransactionModel
+from src.apps.shop.wallets.transactions.domain.models.db import (
+    WalletTransactionModel,
+)
+
 from ..tables import WalletTransactionTable
 
 

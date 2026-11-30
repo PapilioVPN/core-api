@@ -8,12 +8,9 @@ from papilio.types.aliases import IdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
+from src.apps.shop.wallets.transactions.domain.dtos.post import TransactionPost
 
-from ...app.interfaces.commands import (
-    IWalletCreditCommand,
-    IWalletDebitCommand,
-)
-from ...domain.dtos.records import TransactionPost
+from ...app.interfaces.post import IWalletCreditService, IWalletDebitService
 from ..schemas.records import TransactionOutput
 
 router = APIRouter(
@@ -27,7 +24,7 @@ router = APIRouter(
 async def post_credit(
     customer_id: IdType,
     data: TransactionPost,
-    command: FromDishka[IWalletCreditCommand],
+    command: FromDishka[IWalletCreditService],
 ) -> APIResponse[TransactionOutput, None]:
     row = await command.credit(customer_id, data)
     output = TransactionOutput.from_obj(row)
@@ -38,7 +35,7 @@ async def post_credit(
 async def post_debit(
     customer_id: IdType,
     data: TransactionPost,
-    command: FromDishka[IWalletDebitCommand],
+    command: FromDishka[IWalletDebitService],
 ) -> APIResponse[TransactionOutput, None]:
     row = await command.debit(customer_id, data)
     output = TransactionOutput.from_obj(row)

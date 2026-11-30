@@ -11,7 +11,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 
-from ...app.interfaces.queries import IProfileSearch
+from ...app.interfaces.reads import IProfileSearch
 from ...domain.dtos.search import ProfileSearch
 from ..schemas.records import ProfileOutput
 

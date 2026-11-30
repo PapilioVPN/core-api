@@ -11,9 +11,13 @@ from papilio.types.aliases import IdType, ListIdType, SlugType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
+from src.apps.shop.customers.groups.domain.dtos.crud import (
+    GroupCreate,
+    GroupList,
+    GroupUpdate,
+)
 
 from ...app.interfaces.services import ICustomerGroupService
-from ...domain.dtos.records import GroupCreate, GroupList, GroupUpdate
 from ..schemas.records import GroupOutput
 
 router = APIRouter(

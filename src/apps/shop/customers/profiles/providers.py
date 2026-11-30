@@ -2,10 +2,10 @@
 
 from dishka import Provider, Scope, provide
 
-from .app.interfaces.queries import IProfileSearch
+from .app.interfaces.reads import IProfileSearch
 from .app.interfaces.services import ICustomerService
-from .app.queries.search import ProfileSearchQuery
 from .app.services.crud import CustomerService
+from .app.services.search import ProfileSearchService
 from .infra.pg.repositories.crud import CustomerRepository
 
 
@@ -14,4 +14,4 @@ class ProfileProvider(Provider):
 
     repo = provide(CustomerRepository)
     service = provide(CustomerService, provides=ICustomerService)
-    search = provide(ProfileSearchQuery, provides=IProfileSearch)
+    search = provide(ProfileSearchService, provides=IProfileSearch)

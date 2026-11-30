@@ -5,8 +5,12 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from ...domain.dtos.records import GroupCreate, GroupList, GroupUpdate
-from ...domain.models.records import CustomerGroupModel
+from src.apps.shop.customers.groups.domain.dtos.crud import (
+    GroupCreate,
+    GroupList,
+    GroupUpdate,
+)
+from src.apps.shop.customers.groups.domain.models.db import CustomerGroupModel
 
 
 class ICustomerGroupService(Protocol):

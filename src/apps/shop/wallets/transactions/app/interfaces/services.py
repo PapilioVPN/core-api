@@ -2,7 +2,9 @@
 
 from typing import Protocol
 
-from ...domain.models.records import WalletTransactionModel
+from src.apps.shop.wallets.transactions.domain.models.db import (
+    WalletTransactionModel,
+)
 
 
 class IWalletTransactionService(Protocol):

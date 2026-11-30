@@ -6,7 +6,8 @@ from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col
 
-from ....domain.models.records import WalletBalanceModel
+from src.apps.shop.wallets.balance.domain.models.db import WalletBalanceModel
+
 from ..tables import WalletBalanceTable
 
 

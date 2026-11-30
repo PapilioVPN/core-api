@@ -1,6 +1,9 @@
 """Own persisted wallet transaction records."""
 
-from ...domain.models.records import WalletTransactionModel
+from src.apps.shop.wallets.transactions.domain.models.db import (
+    WalletTransactionModel,
+)
+
 from ...infra.pg.repositories.crud import WalletTransactionRepository
 
 

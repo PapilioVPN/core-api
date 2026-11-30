@@ -16,7 +16,7 @@ from sqlmodel import col
 from src.apps.shop.customers.profiles.app.interfaces.services import (
     ICustomerService,
 )
-from src.apps.shop.customers.profiles.domain.dtos.records import ProfileCreate
+from src.apps.shop.customers.profiles.domain.dtos.profile import ProfileCreate
 from src.apps.shop.wallets.balance.app.interfaces.services import (
     IWalletBalanceService,
 )

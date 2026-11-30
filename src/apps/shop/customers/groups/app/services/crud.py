@@ -7,8 +7,13 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
-from ...domain.dtos.records import GroupCreate, GroupList, GroupUpdate
-from ...domain.models.records import CustomerGroupModel
+from src.apps.shop.customers.groups.domain.dtos.crud import (
+    GroupCreate,
+    GroupList,
+    GroupUpdate,
+)
+from src.apps.shop.customers.groups.domain.models.db import CustomerGroupModel
+
 from ...infra.pg.repositories.crud import CustomerGroupRepository
 
 

@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from ...domain.models.records import WalletBalanceModel
+from src.apps.shop.wallets.balance.domain.models.db import WalletBalanceModel
 
 
 class IWalletBalanceService(Protocol):

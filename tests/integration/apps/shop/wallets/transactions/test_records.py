@@ -12,33 +12,29 @@ from papilio.infra.db.uow import PGUnitOfWork
 from papilio.types.constants import INT64_MAX
 from sqlalchemy import func
 from sqlmodel import col, select
-from src.apps.shop.customers.profiles.domain.dtos.records import ProfileCreate
-from src.apps.shop.wallets.transactions.app.interfaces.commands import (
-    IWalletCreditCommand,
-    IWalletDebitCommand,
-)
-from src.apps.shop.wallets.transactions.domain.dtos.records import (
-    TransactionPost,
-)
-from src.apps.shop.wallets.transactions.domain.enums.records import Direction
-from src.apps.shop.wallets.transactions.domain.models.records import (
-    WalletTransactionModel,
-)
 
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
-from src.apps.core.access.users.app.interfaces.writes import (
-    IUserCreateService,
-)
+from src.apps.core.access.users.app.interfaces.writes import IUserCreateService
 from src.apps.core.access.users.domain.dtos.crud import UserCreate
 from src.apps.shop.customers.profiles.app.interfaces.services import (
     ICustomerService,
 )
+from src.apps.shop.customers.profiles.domain.dtos.profile import ProfileCreate
 from src.apps.shop.wallets.balance.app.interfaces.services import (
     IWalletBalanceService,
 )
+from src.apps.shop.wallets.transactions.app.interfaces.post import (
+    IWalletCreditService,
+    IWalletDebitService,
+)
 from src.apps.shop.wallets.transactions.app.interfaces.services import (
     IWalletTransactionService,
+)
+from src.apps.shop.wallets.transactions.domain.dtos.post import TransactionPost
+from src.apps.shop.wallets.transactions.domain.enums.direction import Direction
+from src.apps.shop.wallets.transactions.domain.models.db import (
+    WalletTransactionModel,
 )
 from src.apps.shop.wallets.transactions.infra.pg.repositories.crud import (
     WalletTransactionRepository,
@@ -69,10 +65,10 @@ async def _post(
 ) -> WalletTransactionModel:
     async with container() as scope:
         if direction == Direction.CREDIT:
-            credit = await scope.get(IWalletCreditCommand)
+            credit = await scope.get(IWalletCreditService)
             row = await credit.credit(customer_id, data)
         else:
-            debit = await scope.get(IWalletDebitCommand)
+            debit = await scope.get(IWalletDebitService)
             row = await debit.debit(customer_id, data)
     return row
 

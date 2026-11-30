@@ -4,7 +4,7 @@ from datetime import datetime
 
 from papilio.schemas.outputs import BaseOutput
 
-from ...domain.enums.records import Direction
+from src.apps.shop.wallets.transactions.domain.enums.direction import Direction
 
 
 class TransactionOutput(BaseOutput):

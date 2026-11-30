@@ -2,7 +2,7 @@
 
 from papilio.infra.db.table import BaseTable
 
-from ...domain.models.records import WalletBalanceModel
+from src.apps.shop.wallets.balance.domain.models.db import WalletBalanceModel
 
 
 class WalletBalanceTable(WalletBalanceModel, BaseTable, table=True):

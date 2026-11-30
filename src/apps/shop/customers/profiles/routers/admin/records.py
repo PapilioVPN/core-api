@@ -10,9 +10,12 @@ from papilio.types.aliases import IdType, ListIdType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
+from src.apps.shop.customers.profiles.domain.dtos.profile import (
+    ProfileCreate,
+    ProfileUpdate,
+)
 
 from ...app.interfaces.services import ICustomerService
-from ...domain.dtos.records import ProfileCreate, ProfileUpdate
 from ..schemas.records import ProfileOutput
 
 router = APIRouter(

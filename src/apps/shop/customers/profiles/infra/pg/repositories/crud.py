@@ -7,7 +7,8 @@ from papilio.schemas.results import PagedType
 from sqlalchemy import or_
 from sqlmodel import col
 
-from ....domain.models.records import CustomerModel
+from src.apps.shop.customers.profiles.domain.models.db import CustomerModel
+
 from ..tables import CustomerTable
 
 

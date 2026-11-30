@@ -3,8 +3,11 @@
 from collections.abc import Sequence
 from typing import Protocol
 
-from ...domain.dtos.records import ProfileCreate, ProfileUpdate
-from ...domain.models.records import CustomerModel
+from src.apps.shop.customers.profiles.domain.dtos.profile import (
+    ProfileCreate,
+    ProfileUpdate,
+)
+from src.apps.shop.customers.profiles.domain.models.db import CustomerModel
 
 
 class ICustomerService(Protocol):

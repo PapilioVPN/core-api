@@ -6,8 +6,8 @@ from papilio.tools.checks import Checks
 from src.apps.shop.customers.profiles.app.interfaces.services import (
     ICustomerService,
 )
+from src.apps.shop.wallets.balance.domain.models.db import WalletBalanceModel
 
-from ...domain.models.records import WalletBalanceModel
 from ...infra.pg.repositories.crud import WalletBalanceRepository
 
 

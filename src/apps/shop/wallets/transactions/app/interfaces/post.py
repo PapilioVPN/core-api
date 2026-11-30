@@ -2,17 +2,19 @@
 
 from typing import Protocol
 
-from ...domain.dtos.records import TransactionPost
-from ...domain.models.records import WalletTransactionModel
+from src.apps.shop.wallets.transactions.domain.dtos.post import TransactionPost
+from src.apps.shop.wallets.transactions.domain.models.db import (
+    WalletTransactionModel,
+)
 
 
-class IWalletCreditCommand(Protocol):
+class IWalletCreditService(Protocol):
     async def credit(
         self, customer_id: int, data: TransactionPost
     ) -> WalletTransactionModel: ...
 
 
-class IWalletDebitCommand(Protocol):
+class IWalletDebitService(Protocol):
     async def debit(
         self, customer_id: int, data: TransactionPost
     ) -> WalletTransactionModel: ...

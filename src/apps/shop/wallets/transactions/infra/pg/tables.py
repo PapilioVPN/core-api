@@ -2,7 +2,9 @@
 
 from papilio.infra.db.table import BaseTable
 
-from ...domain.models.records import WalletTransactionModel
+from src.apps.shop.wallets.transactions.domain.models.db import (
+    WalletTransactionModel,
+)
 
 
 class WalletTransactionTable(WalletTransactionModel, BaseTable, table=True):

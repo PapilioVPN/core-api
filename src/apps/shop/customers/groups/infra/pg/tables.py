@@ -3,7 +3,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index
 
-from ...domain.models.records import CustomerGroupModel
+from src.apps.shop.customers.groups.domain.models.db import CustomerGroupModel
 
 
 class CustomerGroupTable(CustomerGroupModel, BaseTable, table=True):

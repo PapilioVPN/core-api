@@ -9,7 +9,8 @@ from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import col
 
-from ....domain.models.records import CustomerGroupModel
+from src.apps.shop.customers.groups.domain.models.db import CustomerGroupModel
+
 from ..tables import CustomerGroupTable
 
 

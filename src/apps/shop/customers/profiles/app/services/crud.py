@@ -5,8 +5,12 @@ from collections.abc import Sequence
 from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import IDChecks
 
-from ...domain.dtos.records import ProfileCreate, ProfileUpdate
-from ...domain.models.records import CustomerModel
+from src.apps.shop.customers.profiles.domain.dtos.profile import (
+    ProfileCreate,
+    ProfileUpdate,
+)
+from src.apps.shop.customers.profiles.domain.models.db import CustomerModel
+
 from ...infra.pg.repositories.crud import CustomerRepository
 
 

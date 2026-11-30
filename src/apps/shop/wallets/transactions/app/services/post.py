@@ -6,14 +6,16 @@ from papilio.infra.db.tools.decorators import transactional
 from src.apps.shop.wallets.balance.app.interfaces.services import (
     IWalletBalanceService,
 )
+from src.apps.shop.wallets.transactions.domain.dtos.post import TransactionPost
+from src.apps.shop.wallets.transactions.domain.enums.direction import Direction
+from src.apps.shop.wallets.transactions.domain.models.db import (
+    WalletTransactionModel,
+)
 
-from ...domain.dtos.records import TransactionPost
-from ...domain.enums.records import Direction
-from ...domain.models.records import WalletTransactionModel
 from ..interfaces.services import IWalletTransactionService
 
 
-class WalletCreditCommand:
+class WalletCreditService:
     def __init__(
         self,
         transactions: IWalletTransactionService,
@@ -62,7 +64,7 @@ class WalletCreditCommand:
         return row
 
 
-class WalletDebitCommand:
+class WalletDebitService:
     def __init__(
         self,
         transactions: IWalletTransactionService,

@@ -2,10 +2,10 @@
 
 from dishka import Provider, Scope, provide
 
-from .app.commands.post import WalletCreditCommand, WalletDebitCommand
-from .app.interfaces.commands import IWalletCreditCommand, IWalletDebitCommand
+from .app.interfaces.post import IWalletCreditService, IWalletDebitService
 from .app.interfaces.services import IWalletTransactionService
 from .app.services.crud import WalletTransactionService
+from .app.services.post import WalletCreditService, WalletDebitService
 from .infra.pg.repositories.crud import WalletTransactionRepository
 
 
@@ -17,6 +17,6 @@ class WalletTransactionProvider(Provider):
         WalletTransactionService, provides=IWalletTransactionService
     )
     credit_command = provide(
-        WalletCreditCommand, provides=IWalletCreditCommand
+        WalletCreditService, provides=IWalletCreditService
     )
-    debit_command = provide(WalletDebitCommand, provides=IWalletDebitCommand)
+    debit_command = provide(WalletDebitService, provides=IWalletDebitService)
