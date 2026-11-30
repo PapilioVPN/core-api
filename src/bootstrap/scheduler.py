@@ -13,8 +13,8 @@ from taskiq import AsyncBroker, TaskiqScheduler
 from taskiq.schedule_sources import LabelScheduleSource
 
 from src.bootstrap.providers.infra import infra_providers
+from src.bootstrap.providers.jobs import create_scheduler_transport
 from src.settings.config import CoreSettings
-from src.shared.jobs import create_job_transport
 
 
 def create_scheduler(
@@ -31,7 +31,7 @@ def create_scheduler(
     nats = settings.nats
     if nats is None:
         raise ValueError("Configure nats.servers to start the scheduler")
-    transport = create_job_transport(nats, settings.scheduler)
+    transport = create_scheduler_transport(nats, settings.scheduler)
     discovery = Bootstrapper(
         settings.app.modules, tables_path=settings.app.tables_path
     )

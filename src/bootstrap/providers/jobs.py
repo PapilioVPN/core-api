@@ -1,4 +1,4 @@
-"""Create the shared native transport configuration for Core jobs."""
+"""Build the native JetStream transport for scheduled jobs."""
 
 from nats.js.api import RetentionPolicy, StreamConfig
 from taskiq_nats import PullBasedJetStreamBroker
@@ -6,15 +6,15 @@ from taskiq_nats import PullBasedJetStreamBroker
 from src.settings.config import NatsConfig, SchedulerConfig
 
 
-def create_job_transport(
-    nats: NatsConfig, config: SchedulerConfig
+def create_scheduler_transport(
+    nats: NatsConfig, settings: SchedulerConfig
 ) -> PullBasedJetStreamBroker:
-    """Build an unconnected transport for publishing or processing jobs."""
+    """Build the common transport without opening a connection."""
     return PullBasedJetStreamBroker(
         nats.servers,
-        stream_name=config.stream,
-        subject=config.subject,
-        durable=config.durable,
+        stream_name=settings.stream,
+        subject=settings.subject,
+        durable=settings.durable,
         stream_config=StreamConfig(retention=RetentionPolicy.WORK_QUEUE),
         connect_timeout=nats.connect_timeout,
     )
