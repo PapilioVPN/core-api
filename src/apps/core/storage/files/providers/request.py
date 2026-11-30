@@ -2,6 +2,11 @@
 
 from dishka import Provider, Scope, provide
 
+from src.apps.core.storage.files.app.interfaces.repositories import (
+    IFileContentRepository,
+    IFileLinkReader,
+    IFileRepository,
+)
 from src.apps.core.storage.files.app.interfaces.services import (
     IFileContentService,
     IFileService,
@@ -23,9 +28,17 @@ from ..infra.pg.repositories.links import FileLinkReader
 class StorageFileProvider(Provider):
     scope = Scope.REQUEST
 
-    contents = provide(FileContentRepository, scope=Scope.REQUEST)
-    files = provide(FileRepository, scope=Scope.REQUEST)
-    links = provide(FileLinkReader, scope=Scope.REQUEST)
+    contents = provide(
+        FileContentRepository,
+        provides=IFileContentRepository,
+        scope=Scope.REQUEST,
+    )
+    files = provide(
+        FileRepository, provides=IFileRepository, scope=Scope.REQUEST
+    )
+    links = provide(
+        FileLinkReader, provides=IFileLinkReader, scope=Scope.REQUEST
+    )
     content_service = provide(
         FileContentService, provides=IFileContentService, scope=Scope.REQUEST
     )

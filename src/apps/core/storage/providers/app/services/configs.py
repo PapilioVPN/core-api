@@ -9,6 +9,9 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import Checks
 from pydantic import JsonValue, ValidationError
 
+from src.apps.core.storage.providers.app.interfaces.repositories import (
+    IStorageProviderConfigRepository,
+)
 from src.apps.core.storage.providers.domain.dtos.configs import S3Config
 from src.apps.core.storage.providers.domain.dtos.crud import (
     StorageProviderBatchRead,
@@ -19,15 +22,12 @@ from src.apps.core.storage.providers.domain.models.connection import (
 from src.apps.core.storage.providers.domain.models.db import (
     StorageProviderConfigModel,
 )
-from src.apps.core.storage.providers.infra.pg.repositories.configs import (
-    StorageProviderConfigRepository,
-)
 
 
 class StorageProviderConfigService(Checks[StorageProviderConfigModel]):
     entity = "StorageProviderConfig"
 
-    def __init__(self, repo: StorageProviderConfigRepository) -> None:
+    def __init__(self, repo: IStorageProviderConfigRepository) -> None:
         """Bind configuration persistence on the current request's UoW.
 
         Args:
