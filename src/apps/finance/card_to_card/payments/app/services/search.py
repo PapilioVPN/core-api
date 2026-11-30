@@ -10,13 +10,15 @@ from src.apps.finance.card_to_card.payments.domain.models.search import (
     CardPaymentSearchResult,
 )
 
-from ...infra.pg.repositories.crud import CardPaymentRepository
-from ...infra.pg.repositories.filters import CardPaymentFilterReader
+from ..interfaces.repositories import (
+    ICardPaymentFilterReader,
+    ICardPaymentRepository,
+)
 
 
 class CardPaymentSearchService:
     def __init__(
-        self, repo: CardPaymentRepository, filters: CardPaymentFilterReader
+        self, repo: ICardPaymentRepository, filters: ICardPaymentFilterReader
     ) -> None:
         self.repo = repo
         self.filters = filters

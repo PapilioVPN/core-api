@@ -11,13 +11,15 @@ from src.apps.finance.card_to_card.transfers.domain.models.db import (
     TransferModel,
 )
 
-from ...infra.pg.repositories.crud import TransferRepository
+from ..interfaces.repositories import (
+    ITransferRepository,
+)
 
 
 class TransferService(IDChecks[TransferModel]):
     entity = "CardTransfer"
 
-    def __init__(self, repo: TransferRepository) -> None:
+    def __init__(self, repo: ITransferRepository) -> None:
         self.repo = repo
 
     async def create(self, data: TransferModel) -> TransferModel:

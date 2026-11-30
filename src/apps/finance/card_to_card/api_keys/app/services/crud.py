@@ -19,13 +19,15 @@ from src.apps.finance.card_to_card.api_keys.domain.models.issued import (
     IssuedAPIKey,
 )
 
-from ...infra.pg.repositories.crud import APIKeyRepository
+from ..interfaces.repositories import (
+    IAPIKeyRepository,
+)
 
 
 class APIKeyService(IDChecks[APIKeyModel]):
     entity = "CardAPIKey"
 
-    def __init__(self, repo: APIKeyRepository) -> None:
+    def __init__(self, repo: IAPIKeyRepository) -> None:
         self.repo = repo
 
     @transactional

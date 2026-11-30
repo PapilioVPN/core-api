@@ -15,14 +15,16 @@ from src.apps.finance.card_to_card.settings.domain.models.db import (
     TransferSettingsModel,
 )
 
-from ...infra.pg.repositories.crud import TransferSettingsRepository
 from ..decorators.records import forget_cache
 from ..interfaces.cache import ITransferSettingsCache
+from ..interfaces.repositories import (
+    ITransferSettingsRepository,
+)
 
 
 class TransferSettingsService(Checks[TransferSettingsModel]):
     def __init__(
-        self, repo: TransferSettingsRepository, cache: ITransferSettingsCache
+        self, repo: ITransferSettingsRepository, cache: ITransferSettingsCache
     ) -> None:
         self.repo = repo
         self.cache = cache

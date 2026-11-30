@@ -21,13 +21,15 @@ from src.apps.finance.card_to_card.payments.domain.models.db import (
 )
 
 from ...domain.dtos.review import CardPaymentReview
-from ...infra.pg.repositories.crud import CardPaymentRepository
+from ..interfaces.repositories import (
+    ICardPaymentRepository,
+)
 
 
 class CardPaymentService(IDChecks[CardPaymentModel]):
     entity = "CardPayment"
 
-    def __init__(self, repo: CardPaymentRepository) -> None:
+    def __init__(self, repo: ICardPaymentRepository) -> None:
         self.repo = repo
 
     @transactional

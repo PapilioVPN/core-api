@@ -1,7 +1,11 @@
 """Bind card payment storage, commands and receipt upload."""
 
-from dishka import Provider, Scope, provide
+from dishka import AnyOf, Provider, Scope, provide
 
+from .app.interfaces.repositories import (
+    ICardPaymentFilterReader,
+    ICardPaymentRepository,
+)
 from .app.interfaces.search import ICardPaymentSearchService
 from .app.interfaces.services import ICardPaymentService
 from .app.interfaces.uploads import IReceiptUpload
@@ -25,8 +29,13 @@ from .infra.pg.repositories.filters import CardPaymentFilterReader
 class CardPaymentProvider(Provider):
     scope = Scope.REQUEST
 
-    repo = provide(CardPaymentRepository)
-    filters = provide(CardPaymentFilterReader)
+    repo = provide(
+        CardPaymentRepository,
+        provides=AnyOf[CardPaymentRepository, ICardPaymentRepository],
+    )
+    filters = provide(
+        CardPaymentFilterReader, provides=ICardPaymentFilterReader
+    )
     service = provide(CardPaymentService, provides=ICardPaymentService)
     query = provide(
         CardPaymentSearchService, provides=ICardPaymentSearchService
