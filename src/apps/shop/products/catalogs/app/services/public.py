@@ -2,16 +2,16 @@
 
 from papilio.tools.checks import IDChecks
 
-from src.apps.shop.products.catalogs.domain.models.public import PublicCatalog
-from src.apps.shop.products.catalogs.infra.pg.repositories.public import (
-    PublicCatalogReader,
+from src.apps.shop.products.catalogs.app.interfaces.repositories import (
+    IPublicCatalogReader,
 )
+from src.apps.shop.products.catalogs.domain.models.public import PublicCatalog
 
 
 class PublicCatalogReaderService(IDChecks[PublicCatalog]):
     entity = "Catalog"
 
-    def __init__(self, reader: PublicCatalogReader) -> None:
+    def __init__(self, reader: IPublicCatalogReader) -> None:
         """Bind the public detail reader.
 
         Args:

@@ -3,19 +3,19 @@
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import Checks
 
+from src.apps.shop.products.catalogs.app.interfaces.repositories import (
+    IServiceCatalogReader,
+)
 from src.apps.shop.products.catalogs.domain.dtos.public import (
     ServiceCatalogSearch,
 )
 from src.apps.shop.products.catalogs.domain.models.public import PublicCatalog
-from src.apps.shop.products.catalogs.infra.pg.repositories.service import (
-    ServiceCatalogReader,
-)
 
 
 class ServiceCatalogSearchService(Checks[PagedType[PublicCatalog]]):
     entity = "Service"
 
-    def __init__(self, reader: ServiceCatalogReader) -> None:
+    def __init__(self, reader: IServiceCatalogReader) -> None:
         """Bind the service-scoped catalog search reader.
 
         Args:

@@ -5,10 +5,10 @@ from collections.abc import Sequence
 from papilio.tools.checks import Checks
 
 from src.apps.shop.products.catalogs.app.interfaces.cache import ICatalogCache
-from src.apps.shop.products.catalogs.domain.models.detail import CatalogDetail
-from src.apps.shop.products.catalogs.infra.pg.repositories.details import (
-    CatalogReader,
+from src.apps.shop.products.catalogs.app.interfaces.repositories import (
+    ICatalogReader,
 )
+from src.apps.shop.products.catalogs.domain.models.detail import CatalogDetail
 
 
 class CatalogReaderService(Checks[CatalogDetail]):
@@ -17,7 +17,7 @@ class CatalogReaderService(Checks[CatalogDetail]):
 
     def __init__(
         self,
-        reader: CatalogReader,
+        reader: ICatalogReader,
         cache: ICatalogCache,
     ) -> None:
         """Bind the detail reader and its cache."""

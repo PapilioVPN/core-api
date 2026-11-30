@@ -7,17 +7,17 @@ from papilio.tools.checks import IDChecks
 
 from src.apps.shop.products.catalogs.app.decorators.records import forget_cache
 from src.apps.shop.products.catalogs.app.interfaces.cache import ICatalogCache
+from src.apps.shop.products.catalogs.app.interfaces.repositories import (
+    ICatalogRepository,
+)
 from src.apps.shop.products.catalogs.domain.dtos.update import CatalogPatch
 from src.apps.shop.products.catalogs.domain.models.db import CatalogModel
-from src.apps.shop.products.catalogs.infra.pg.repositories.crud import (
-    CatalogRepository,
-)
 
 
 class CatalogService(IDChecks[CatalogModel]):
     entity = "Catalog"
 
-    def __init__(self, repo: CatalogRepository, cache: ICatalogCache) -> None:
+    def __init__(self, repo: ICatalogRepository, cache: ICatalogCache) -> None:
         """Bind the request repository and independent detail cache."""
         self.repo = repo
         self.cache = cache

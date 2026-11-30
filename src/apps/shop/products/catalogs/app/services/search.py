@@ -1,16 +1,16 @@
 """Read filtered catalog offers and their current search options."""
 
+from src.apps.shop.products.catalogs.app.interfaces.repositories import (
+    ICatalogSearchReader,
+)
 from src.apps.shop.products.catalogs.domain.dtos.search import CatalogSearch
 from src.apps.shop.products.catalogs.domain.models.search import (
     CatalogSearchResult,
 )
-from src.apps.shop.products.catalogs.infra.pg.repositories.search import (
-    CatalogSearchReader,
-)
 
 
 class CatalogSearchService:
-    def __init__(self, reader: CatalogSearchReader) -> None:
+    def __init__(self, reader: ICatalogSearchReader) -> None:
         """Bind SQL search on the current request's UoW."""
         self.reader = reader
 

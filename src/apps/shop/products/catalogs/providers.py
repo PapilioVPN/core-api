@@ -16,6 +16,13 @@ from src.apps.shop.products.catalogs.app.interfaces.reads import (
     ICatalogReaderService,
     ICatalogSearchService,
 )
+from src.apps.shop.products.catalogs.app.interfaces.repositories import (
+    ICatalogReader,
+    ICatalogRepository,
+    ICatalogSearchReader,
+    IPublicCatalogReader,
+    IServiceCatalogReader,
+)
 from src.apps.shop.products.catalogs.app.interfaces.services import (
     ICatalogService,
     ICatalogTermsService,
@@ -65,9 +72,9 @@ from .app.services.terms import CatalogTermsService
 class CatalogProvider(Provider):
     scope = Scope.REQUEST
 
-    repo = provide(CatalogRepository)
-    reader = provide(CatalogReader)
-    search_reader = provide(CatalogSearchReader)
+    repo = provide(CatalogRepository, provides=ICatalogRepository)
+    reader = provide(CatalogReader, provides=ICatalogReader)
+    search_reader = provide(CatalogSearchReader, provides=ICatalogSearchReader)
     cache = provide(CatalogCache, scope=Scope.APP, provides=ICatalogCache)
     catalogs = provide(CatalogService, provides=ICatalogService)
     terms = provide(CatalogTermsService, provides=ICatalogTermsService)
@@ -80,11 +87,13 @@ class CatalogProvider(Provider):
     query = provide(CatalogReaderService, provides=ICatalogReaderService)
     search = provide(CatalogSearchService, provides=ICatalogSearchService)
     form = provide(CatalogFormService, provides=ICatalogFormService)
-    public_reader = provide(PublicCatalogReader)
+    public_reader = provide(PublicCatalogReader, provides=IPublicCatalogReader)
     public = provide(
         PublicCatalogReaderService, provides=IPublicCatalogReaderService
     )
-    service_reader = provide(ServiceCatalogReader)
+    service_reader = provide(
+        ServiceCatalogReader, provides=IServiceCatalogReader
+    )
     service = provide(
         ServiceCatalogSearchService, provides=IServiceCatalogSearchService
     )
