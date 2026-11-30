@@ -3,6 +3,10 @@
 from dishka import Provider, Scope, provide
 from papilio.infra.redis.client import RedisClient
 
+from src.apps.finance.ipg.gateways.app.interfaces.repositories import (
+    IConfigRepository,
+    IGatewayRepository,
+)
 from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
 from src.apps.finance.ipg.gateways.domain.models.db import ConfigModel
 from src.settings.config import CoreSettings
@@ -34,8 +38,8 @@ from .infra.pg.repositories.crud import GatewayRepository
 class GatewaysProvider(Provider):
     scope = Scope.REQUEST
 
-    repo = provide(GatewayRepository)
-    config_repo = provide(ConfigRepository)
+    repo = provide(GatewayRepository, provides=IGatewayRepository)
+    config_repo = provide(ConfigRepository, provides=IConfigRepository)
     config_records = provide(ConfigService, provides=IConfigService)
     gateways = provide(GatewayService, provides=IGatewayService)
     create = provide(GatewayCreateService, provides=IGatewayCreateService)

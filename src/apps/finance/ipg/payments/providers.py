@@ -1,6 +1,11 @@
 """Bind IPG persistence, verification and the async payment SDK."""
 
-from dishka import Provider, Scope, provide
+from dishka import AnyOf, Provider, Scope, provide
+
+from src.apps.finance.ipg.payments.app.interfaces.repositories import (
+    IPaymentRepository,
+    IVerifyRepository,
+)
 
 from .app.interfaces.callback import ICallbackVerificationService
 from .app.interfaces.create import (
@@ -23,8 +28,11 @@ from .infra.zibal.client import ZibalClient
 class PaymentsProvider(Provider):
     scope = Scope.REQUEST
 
-    repo = provide(PaymentRepository)
-    checks = provide(VerifyRepository)
+    repo = provide(
+        PaymentRepository,
+        provides=AnyOf[PaymentRepository, IPaymentRepository],
+    )
+    checks = provide(VerifyRepository, provides=IVerifyRepository)
     reconciliation = provide(ReconciliationService, scope=Scope.APP)
     verify = provide(VerifyPipeline, scope=Scope.APP)
     callback = provide(

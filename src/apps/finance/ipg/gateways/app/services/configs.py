@@ -4,10 +4,12 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import Checks
 from pydantic import JsonValue
 
+from src.apps.finance.ipg.gateways.app.interfaces.repositories import (
+    IConfigRepository,
+)
 from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
 from src.apps.finance.ipg.gateways.domain.models.db import ConfigModel
 
-from ...infra.pg.repositories.configs import ConfigRepository
 from ..decorators.configs import forget_cache
 from ..interfaces.cache import IGatewayConfigCache
 
@@ -16,7 +18,7 @@ class ConfigService(Checks[ConfigModel]):
     entity = "GatewayConfig"
 
     def __init__(
-        self, repo: ConfigRepository, cache: IGatewayConfigCache
+        self, repo: IConfigRepository, cache: IGatewayConfigCache
     ) -> None:
         self.repo = repo
         self.cache = cache

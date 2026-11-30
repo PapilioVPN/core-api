@@ -6,6 +6,9 @@ from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 from papilio.types.constants import INT64_MAX
 
+from src.apps.finance.ipg.gateways.app.interfaces.repositories import (
+    IGatewayRepository,
+)
 from src.apps.finance.ipg.gateways.domain.dtos.crud import (
     GatewayList,
     GatewayUpdate,
@@ -13,13 +16,11 @@ from src.apps.finance.ipg.gateways.domain.dtos.crud import (
 from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
 from src.apps.finance.ipg.gateways.domain.models.db import GatewayModel
 
-from ...infra.pg.repositories.crud import GatewayRepository
-
 
 class GatewayService(IDChecks[GatewayModel]):
     entity = "IPGGateway"
 
-    def __init__(self, repo: GatewayRepository) -> None:
+    def __init__(self, repo: IGatewayRepository) -> None:
         self.repo = repo
 
     @handle_conflicts(message="This gateway kind already exists.")

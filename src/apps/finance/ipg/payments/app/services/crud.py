@@ -3,17 +3,18 @@
 from papilio.tools.checks import IDChecks
 from papilio.utils.dates import utc_now
 
+from src.apps.finance.ipg.payments.app.interfaces.repositories import (
+    IPaymentRepository,
+)
 from src.apps.finance.ipg.payments.domain.enums.status import LinkStatus
 from src.apps.finance.ipg.payments.domain.models.db import PaymentModel
 from src.apps.finance.ipg.payments.domain.models.link import ProviderLink
-
-from ...infra.pg.repositories.crud import PaymentRepository
 
 
 class PaymentService(IDChecks[PaymentModel]):
     entity = "IPGPayment"
 
-    def __init__(self, repo: PaymentRepository) -> None:
+    def __init__(self, repo: IPaymentRepository) -> None:
         self.repo = repo
 
     async def create(self, data: PaymentModel) -> PaymentModel:

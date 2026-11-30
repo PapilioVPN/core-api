@@ -9,6 +9,9 @@ from papilio.utils.dates import utc_now
 from papilio_tasks.apps.outbox import OutboxWriter
 
 from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
+from src.apps.finance.ipg.payments.app.interfaces.repositories import (
+    IVerifyRepository,
+)
 from src.apps.finance.ipg.payments.domain.models.db import PaymentModel
 from src.apps.finance.ipg.payments.domain.models.events import PaymentConfirmed
 from src.apps.finance.ipg.payments.domain.models.verify import (
@@ -18,7 +21,6 @@ from src.apps.finance.ipg.payments.domain.models.verify import (
 
 from ...domain.dtos.verify import VerifyPolicy
 from ...infra.broker.publishers import payment_confirmed
-from ...infra.pg.repositories.verify import VerifyRepository
 
 
 class ReconciliationService:
@@ -28,7 +30,7 @@ class ReconciliationService:
     @request_scoped
     @transactional
     async def claim(
-        self, policy: VerifyPolicy, *, repo: VerifyRepository = Inject()
+        self, policy: VerifyPolicy, *, repo: IVerifyRepository = Inject()
     ) -> tuple[int, ...]:
         """Commit the bounded reservation before SDK requests start."""
         now = utc_now()
@@ -42,7 +44,7 @@ class ReconciliationService:
 
     @request_scoped
     async def selected(
-        self, ids: list[int], *, repo: VerifyRepository = Inject()
+        self, ids: list[int], *, repo: IVerifyRepository = Inject()
     ) -> tuple[CheckTarget, ...]:
         """Release the read scope before any bank request starts."""
         targets = await repo.selected(ids)
@@ -54,7 +56,7 @@ class ReconciliationService:
         self,
         confirmations: tuple[BankConfirmation, ...],
         *,
-        repo: VerifyRepository = Inject(),
+        repo: IVerifyRepository = Inject(),
         outbox: OutboxWriter = Inject(),
     ) -> tuple[PaymentModel, ...]:
         """Commit a batch of bank references and their independent events."""
@@ -72,7 +74,7 @@ class ReconciliationService:
         kind: GatewayKind,
         reference: str,
         *,
-        repo: VerifyRepository = Inject(),
+        repo: IVerifyRepository = Inject(),
     ) -> CheckTarget | None:
         """Materialize the stored callback terms before contacting the SDK."""
         target = await repo.find(kind, reference)
@@ -85,7 +87,7 @@ class ReconciliationService:
         id: int,
         code: str,
         *,
-        repo: VerifyRepository = Inject(),
+        repo: IVerifyRepository = Inject(),
         outbox: OutboxWriter = Inject(),
     ) -> PaymentModel | None:
         """Commit the bank reference and identity event together."""
