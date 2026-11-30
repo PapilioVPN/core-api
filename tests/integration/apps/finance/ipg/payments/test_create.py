@@ -14,22 +14,22 @@ from httpx import AsyncClient
 from papilio.infra.db.uow import PGUnitOfWork, UnitOfWork
 from payment_gateways_sdk import NetworkError
 from sqlalchemy import select
+from src.apps.finance.ipg.gateways.domain.enums.records import GatewayKind
+from src.apps.finance.ipg.payments.domain.dtos.records import PaymentCreate
+from src.apps.finance.ipg.payments.domain.enums.records import LinkStatus
+from src.apps.finance.ipg.payments.domain.results.verify import VerifyBatch
 from taskiq.receiver import Receiver
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
-from src.apps.finance.ipg.gateways.domain.enums.records import GatewayKind
 from src.apps.finance.ipg.payments.app.interfaces.create import (
     ICreatePaymentCommand,
 )
 from src.apps.finance.ipg.payments.app.pipelines.verify import VerifyPipeline
-from src.apps.finance.ipg.payments.domain.dtos.records import PaymentCreate
 from src.apps.finance.ipg.payments.domain.dtos.verify import VerifyPolicy
-from src.apps.finance.ipg.payments.domain.enums.records import LinkStatus
-from src.apps.finance.ipg.payments.domain.results.verify import VerifyBatch
 from src.apps.finance.ipg.payments.infra.broker.config import BrokerConfig
 from src.apps.finance.ipg.payments.infra.pg.repositories.crud import (
     PaymentRepository,

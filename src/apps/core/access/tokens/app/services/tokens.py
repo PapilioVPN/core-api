@@ -5,11 +5,11 @@ from datetime import timedelta
 from papilio.core.config import JWTConfig
 from papilio.security.tokens import TokenType
 
+from src.apps.core.access.tokens.domain.models.issued import TokenPair
 from src.apps.core.access.tokens.domain.models.tokens import (
     TokenIdentity,
     VerifiedToken,
 )
-from src.apps.core.access.tokens.domain.results.issued import TokenPair
 from src.apps.core.access.tokens.infra.jwt.codec import JWTCodec
 
 

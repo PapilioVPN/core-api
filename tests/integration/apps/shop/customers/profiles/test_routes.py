@@ -14,7 +14,7 @@ from src.apps.core.access.roles.app.interfaces.services import (
 )
 from src.apps.core.access.roles.domain.dtos.role_scopes import RoleScopeCreate
 from src.apps.core.access.scopes.app.interfaces.services import IScopeService
-from src.apps.core.access.scopes.domain.dtos.records import ScopeCreate
+from src.apps.core.access.scopes.domain.dtos.crud import ScopeCreate
 
 pytestmark = pytest.mark.integration
 URL = "/admin/customers"

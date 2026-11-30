@@ -9,17 +9,17 @@ from fastapi import FastAPI
 from httpx import AsyncClient
 from papilio.infra.redis.client import RedisClient, resolve
 from papilio.security.crypto import decrypt
+from src.apps.finance.card_gateway.gateways.domain.enums.records import (
+    GatewayKind,
+)
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
 from src.apps.finance.card_gateway.gateways.app.interfaces.configs import (
     IConfigService,
-)
-from src.apps.finance.card_gateway.gateways.domain.enums.records import (
-    GatewayKind,
 )
 from src.settings.config import CoreSettings
 

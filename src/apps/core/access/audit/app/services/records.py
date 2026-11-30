@@ -3,27 +3,11 @@
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
-from papilio.infra.db.transaction import current_transaction
-
-from src.apps.core.access.audit.domain.dtos.event import AuditEvent
-from src.apps.core.access.audit.domain.models.records import AuditModel
+from src.apps.core.access.audit.domain.models.db import AuditModel
+from src.apps.core.access.audit.domain.models.events import AuditEvent
 from src.apps.core.access.audit.infra.pg.repositories.records import (
     AuditRepository,
 )
-
-
-def _record(actor_id: int, event: AuditEvent, at: datetime) -> AuditModel:
-    """Map trusted operation facts to the stored audit record."""
-    return AuditModel(
-        actor_id=actor_id,
-        action=event.action.value,
-        target_id=str(event.target_id),
-        created_at=at,
-        role_id=event.role_id,
-        scope_id=event.scope_id,
-        permissions=event.permissions,
-        count=event.count,
-    )
 
 
 class AuditService:
@@ -47,13 +31,9 @@ class AuditService:
 
         Returns:
             The inserted audit record.
-
-        Raises:
-            RuntimeError: There is no active originating transaction.
         """
-        current_transaction()
         record = await self.repo.create(
-            _record(actor_id, event, datetime.now(UTC))
+            self._record(actor_id, event, datetime.now(UTC))
         )
         return record
 
@@ -68,15 +48,25 @@ class AuditService:
 
         Returns:
             The inserted audit records, or an empty sequence for no events.
-
-        Raises:
-            RuntimeError: A nonempty batch has no active transaction.
         """
         records: Sequence[AuditModel] = []
         if events:
-            current_transaction()
             at = datetime.now(UTC)
             records = await self.repo.bulk_create(
-                [_record(actor_id, event, at) for event in events]
+                [self._record(actor_id, event, at) for event in events]
             )
         return records
+
+    @staticmethod
+    def _record(actor_id: int, event: AuditEvent, at: datetime) -> AuditModel:
+        """Map trusted operation facts to the stored audit record."""
+        return AuditModel(
+            actor_id=actor_id,
+            action=event.action.value,
+            target_id=str(event.target_id),
+            created_at=at,
+            role_id=event.role_id,
+            scope_id=event.scope_id,
+            permissions=event.permissions,
+            count=event.count,
+        )

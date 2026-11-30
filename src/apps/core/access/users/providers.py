@@ -2,27 +2,29 @@
 
 from dishka import Provider, Scope, provide
 
-from src.apps.core.access.users.app.commands.create import UserCreateCommand
-from src.apps.core.access.users.app.commands.owner import OwnerCommand
-from src.apps.core.access.users.app.commands.password import (
-    UserPasswordCommand,
-)
-from src.apps.core.access.users.app.commands.profile import UserProfileCommand
-from src.apps.core.access.users.app.commands.remove import UserRemoveCommand
-from src.apps.core.access.users.app.commands.role import UserRoleCommand
-from src.apps.core.access.users.app.commands.update import UserUpdateCommand
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserCreateCommand,
-    IUserPasswordCommand,
-    IUserProfileCommand,
-    IUserRoleCommand,
-)
 from src.apps.core.access.users.app.interfaces.services import (
     IUserProfileService,
     IUserService,
 )
+from src.apps.core.access.users.app.interfaces.writes import (
+    IUpdateUserProfileService,
+    IUserCreateService,
+    IUserPasswordService,
+    IUserRoleService,
+)
+from src.apps.core.access.users.app.services.create import UserCreateService
 from src.apps.core.access.users.app.services.crud import UserService
+from src.apps.core.access.users.app.services.owner import OwnerSetupService
+from src.apps.core.access.users.app.services.password import (
+    UserPasswordService,
+)
 from src.apps.core.access.users.app.services.profile import UserProfileService
+from src.apps.core.access.users.app.services.remove import UserRemoveService
+from src.apps.core.access.users.app.services.role import UserRoleService
+from src.apps.core.access.users.app.services.update import UserUpdateService
+from src.apps.core.access.users.app.services.update_profile import (
+    UpdateUserProfileService,
+)
 from src.apps.core.access.users.infra.pg.repositories.crud import (
     UserRepository,
 )
@@ -32,14 +34,16 @@ class UserProvider(Provider):
     scope = Scope.REQUEST
 
     repository = provide(UserRepository)
-    owner = provide(OwnerCommand)
+    owner = provide(OwnerSetupService)
     service = provide(UserService, provides=IUserService)
     profile = provide(UserProfileService, provides=IUserProfileService)
-    profile_command = provide(UserProfileCommand, provides=IUserProfileCommand)
-    create_command = provide(UserCreateCommand, provides=IUserCreateCommand)
-    role_command = provide(UserRoleCommand, provides=IUserRoleCommand)
-    update_command = provide(UserUpdateCommand)
-    remove_command = provide(UserRemoveCommand)
+    profile_command = provide(
+        UpdateUserProfileService, provides=IUpdateUserProfileService
+    )
+    create_command = provide(UserCreateService, provides=IUserCreateService)
+    role_command = provide(UserRoleService, provides=IUserRoleService)
+    update_command = provide(UserUpdateService)
+    remove_command = provide(UserRemoveService)
     password_command = provide(
-        UserPasswordCommand, provides=IUserPasswordCommand
+        UserPasswordService, provides=IUserPasswordService
     )

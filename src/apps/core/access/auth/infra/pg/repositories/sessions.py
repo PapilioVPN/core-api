@@ -6,10 +6,10 @@ from uuid import UUID
 from papilio.infra.db.repositories.backends.postgresql import PGRepository
 from papilio.infra.db.tools.read import fetch_page
 from papilio.schemas.results import PagedType
-from sqlalchemy import CursorResult, delete, select, update
+from sqlalchemy import delete, select, update
 from sqlmodel import col
 
-from src.apps.core.access.auth.domain.models.sessions import SessionModel
+from src.apps.core.access.auth.domain.models.db import SessionModel
 from src.apps.core.access.auth.infra.pg.tables import SessionTable
 
 
@@ -94,7 +94,9 @@ class SessionRepository(PGRepository[SessionModel]):
         result = await self.uow.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def revoke(self, user_id: int, id: UUID, *, now: datetime) -> bool:
+    async def revoke(
+        self, user_id: int, id: UUID, *, now: datetime
+    ) -> SessionModel | None:
         """Delete an owned session while it is still active.
 
         Args:
@@ -103,7 +105,7 @@ class SessionRepository(PGRepository[SessionModel]):
             now: Aware UTC expiry cutoff.
 
         Returns:
-            True if a live owned session was removed.
+            The removed active session or None if none matched.
         """
         stmt = (
             delete(SessionTable)
@@ -112,14 +114,14 @@ class SessionRepository(PGRepository[SessionModel]):
                 col(SessionTable.id) == id,
                 col(SessionTable.expires_at) > now,
             )
-            .returning(col(SessionTable.id))
+            .returning(SessionTable)
         )
         result = await self.uow.execute(stmt)
-        return result.scalar_one_or_none() is not None
+        return result.scalar_one_or_none()
 
     async def revoke_others(
         self, user_id: int, id: UUID, *, now: datetime
-    ) -> int:
+    ) -> tuple[SessionModel, ...]:
         """Delete other live sessions for this account.
 
         Args:
@@ -128,18 +130,23 @@ class SessionRepository(PGRepository[SessionModel]):
             now: Aware UTC expiry cutoff.
 
         Returns:
-            Count of sessions removed.
+            The sessions removed.
         """
-        stmt = delete(SessionTable).where(
-            col(SessionTable.user_id) == user_id,
-            col(SessionTable.id) != id,
-            col(SessionTable.expires_at) > now,
+        stmt = (
+            delete(SessionTable)
+            .where(
+                col(SessionTable.user_id) == user_id,
+                col(SessionTable.id) != id,
+                col(SessionTable.expires_at) > now,
+            )
+            .returning(SessionTable)
         )
         result = await self.uow.execute(stmt)
-        assert isinstance(result, CursorResult)
-        return result.rowcount
+        return tuple(result.scalars())
 
-    async def remove_expired(self, *, now: datetime, limit: int) -> int:
+    async def remove_expired(
+        self, *, now: datetime, limit: int
+    ) -> tuple[SessionModel, ...]:
         """Delete a bounded set of expired sessions.
 
         Args:
@@ -147,7 +154,7 @@ class SessionRepository(PGRepository[SessionModel]):
             limit: Maximum rows to remove.
 
         Returns:
-            Count of expired sessions removed.
+            The expired sessions removed.
         """
         ids = (
             select(col(SessionTable.id))
@@ -155,10 +162,13 @@ class SessionRepository(PGRepository[SessionModel]):
             .order_by(col(SessionTable.expires_at), col(SessionTable.id))
             .limit(limit)
         )
-        stmt = delete(SessionTable).where(
-            col(SessionTable.id).in_(ids),
-            col(SessionTable.expires_at) <= now,
+        stmt = (
+            delete(SessionTable)
+            .where(
+                col(SessionTable.id).in_(ids),
+                col(SessionTable.expires_at) <= now,
+            )
+            .returning(SessionTable)
         )
         result = await self.uow.execute(stmt)
-        assert isinstance(result, CursorResult)
-        return result.rowcount
+        return tuple(result.scalars())

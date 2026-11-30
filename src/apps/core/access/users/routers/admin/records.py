@@ -8,28 +8,28 @@ from papilio.api.responses.envelope import APIResponse
 from papilio.api.responses.meta import PagerMeta
 from papilio.types.aliases import IdType
 
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
-from src.apps.core.access.users.app.commands.remove import UserRemoveCommand
-from src.apps.core.access.users.app.commands.update import UserUpdateCommand
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserCreateCommand,
-    IUserPasswordCommand,
-    IUserRoleCommand,
-)
 from src.apps.core.access.users.app.interfaces.services import IUserService
-from src.apps.core.access.users.domain.dtos.password import UserPasswordUpdate
-from src.apps.core.access.users.domain.dtos.records import (
+from src.apps.core.access.users.app.interfaces.writes import (
+    IUserCreateService,
+    IUserPasswordService,
+    IUserRoleService,
+)
+from src.apps.core.access.users.app.services.remove import UserRemoveService
+from src.apps.core.access.users.app.services.update import UserUpdateService
+from src.apps.core.access.users.domain.dtos.crud import (
     UserCreate,
     UserList,
     UserRoleUpdate,
     UserUpdate,
 )
+from src.apps.core.access.users.domain.dtos.password import UserPasswordUpdate
 from src.apps.core.access.users.routers.dependencies.account import (
     current_account,
     user_profile_patch,
@@ -46,7 +46,7 @@ router = APIRouter(
 @router.post("", response_model=APIResponse[UserOutput, None], status_code=201)
 async def post_user(
     data: UserCreate,
-    command: FromDishka[IUserCreateCommand],
+    command: FromDishka[IUserCreateService],
 ) -> APIResponse[UserOutput, None]:
     """Create an account through command-owned role checks and hashing.
 
@@ -70,7 +70,7 @@ async def post_user(
 async def patch_user(
     id: IdType,
     data: Annotated[UserUpdate, Depends(user_profile_patch)],
-    command: FromDishka[UserUpdateCommand],
+    command: FromDishka[UserUpdateService],
 ) -> APIResponse[UserOutput, None]:
     """Update supplied profile fields through the account command.
 
@@ -142,7 +142,7 @@ async def get_user(
 @router.delete("/{id}", response_model=APIResponse[UserOutput, None])
 async def delete_user(
     id: IdType,
-    command: FromDishka[UserRemoveCommand],
+    command: FromDishka[UserRemoveService],
 ) -> APIResponse[UserOutput, None]:
     """Delete one account through its owning command.
 
@@ -166,7 +166,7 @@ async def patch_user_role(
     id: IdType,
     data: UserRoleUpdate,
     actor: Annotated[AdminIdentity, Depends(current_admin)],
-    command: FromDishka[IUserRoleCommand],
+    command: FromDishka[IUserRoleService],
 ) -> APIResponse[UserOutput, None]:
     """Replace an account's role through the dedicated role command.
 
@@ -191,7 +191,7 @@ async def patch_user_role(
 async def patch_user_password(
     data: UserPasswordUpdate,
     identity: Annotated[AdminIdentity, Depends(current_account)],
-    command: FromDishka[IUserPasswordCommand],
+    command: FromDishka[IUserPasswordService],
 ) -> APIResponse[UserOutput, None]:
     """Change the current account password after current-password verification.
 

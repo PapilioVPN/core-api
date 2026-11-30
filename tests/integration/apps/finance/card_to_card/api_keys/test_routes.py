@@ -14,7 +14,7 @@ from papilio.types.constants import INT64_MAX
 from papilio.utils.dates import utc_now
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )

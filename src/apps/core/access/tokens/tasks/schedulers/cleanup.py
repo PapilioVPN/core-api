@@ -30,4 +30,4 @@ async def remove_expired(
         Exception: Failures and cancellation propagate to native Taskiq.
     """
     removed = await service.remove_expired(limit=query.limit)
-    return removed
+    return len(removed)

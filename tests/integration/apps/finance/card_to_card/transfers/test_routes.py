@@ -14,18 +14,21 @@ from papilio.infra.db.uow import PGUnitOfWork
 from papilio.types.constants import INT64_MAX
 from papilio.utils.dates import utc_now
 from sqlalchemy import func, select
+from src.apps.finance.banking.banks.domain.models.records import BankModel
+from src.apps.finance.banking.payment_cards.domain.models.records import (
+    PaymentCardModel,
+)
+from src.apps.finance.card_to_card.transfers.domain.dtos.records import (
+    HookTransferCreate,
+)
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
-from src.apps.finance.banking.banks.domain.models.records import BankModel
 from src.apps.finance.banking.banks.infra.pg.repositories.records import (
     BankRepository,
-)
-from src.apps.finance.banking.payment_cards.domain.models.records import (
-    PaymentCardModel,
 )
 from src.apps.finance.banking.payment_cards.infra.pg.repositories.crud import (
     PaymentCardRepository,
@@ -37,9 +40,6 @@ from src.apps.finance.card_to_card.payments.infra.pg.repositories.crud import (
     CardPaymentRepository,
 )
 from src.apps.finance.card_to_card.transfers.app.interfaces import commands
-from src.apps.finance.card_to_card.transfers.domain.dtos.records import (
-    HookTransferCreate,
-)
 from src.bootstrap.outbox import pending
 
 pytestmark = pytest.mark.integration

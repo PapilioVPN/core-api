@@ -10,7 +10,7 @@ from src.apps.core.access.roles.domain.dtos.role_scopes import (
     RoleScopeCreate,
     RoleScopeUpdate,
 )
-from src.apps.core.access.roles.domain.models.records import RoleScopeModel
+from src.apps.core.access.roles.domain.models.db import RoleScopeModel
 
 
 class RoleScopeChecks(Checks[RoleScopeModel]):
@@ -106,13 +106,16 @@ class RoleScopeChecks(Checks[RoleScopeModel]):
             Materialized records in accepted order, their row IDs and errors.
 
         Raises:
-            ValidationException: A mutation omitted accepted rows.
+            ValidationException: All inputs were rejected or the mutation
+                omitted an accepted row.
         """
         missing = self._check_batch_data(
             [row.scope_id for row in rows], scope_ids, ["items"]
         )
         if missing:
             raise ValidationException.get_invalid_input(missing)
+        if not rows and errors:
+            raise ValidationException.get_invalid_input(errors)
         by_scope = {row.scope_id: row for row in rows}
         return BatchResultType(
             items=[by_scope[id] for id in scope_ids],

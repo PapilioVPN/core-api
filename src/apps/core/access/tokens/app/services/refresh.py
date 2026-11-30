@@ -7,7 +7,7 @@ from papilio.infra.db.tools.decorators import transactional
 from src.apps.core.access.tokens.app.validators.refresh import (
     validate_refresh_consumption,
 )
-from src.apps.core.access.tokens.domain.models.refresh import RefreshUseModel
+from src.apps.core.access.tokens.domain.models.db import RefreshUseModel
 from src.apps.core.access.tokens.domain.models.tokens import VerifiedToken
 from src.apps.core.access.tokens.infra.pg.repositories.refresh import (
     RefreshUseRepository,
@@ -27,14 +27,14 @@ class RefreshUseService:
         self.repo = repo
 
     @transactional
-    async def revoke(self, token: VerifiedToken) -> bool:
+    async def revoke(self, token: VerifiedToken) -> RefreshUseModel | None:
         """Invalidate one verified refresh without changing existing history.
 
         Args:
             token: Verified refresh identity and its original expiration.
 
         Returns:
-            True when newly revoked, or False when previously consumed.
+            The new record or None when previously consumed.
 
         Raises:
             Exception: SQL/commit failures and cancellation propagate.
@@ -49,15 +49,17 @@ class RefreshUseService:
         return inserted
 
     @transactional
-    async def remove_expired(self, *, limit: int) -> int:
+    async def remove_expired(
+        self, *, limit: int
+    ) -> tuple[RefreshUseModel, ...]:
         """Remove expired history without weakening live replay protection.
 
         Args:
             limit: Trusted maximum rows removed in this invocation.
 
         Returns:
-            Actual count removed at the current UTC cutoff. Native transactions
-            commit an owned call and preserve a caller's outer transaction.
+            Records removed at the current UTC cutoff. Native transactions
+            preserve a caller's outer transaction.
 
         Raises:
             Exception: SQL/commit failures and cancellation propagate.
@@ -68,18 +70,18 @@ class RefreshUseService:
         return removed
 
     @transactional
-    async def consume(self, token: VerifiedToken) -> None:
+    async def consume(self, token: VerifiedToken) -> RefreshUseModel:
         """Record an unused verified identity without a read-check-write race.
 
         Args:
             token: Verified refresh identity and original expiration.
 
         Returns:
-            None; raw credentials and account permissions are never persisted.
+            The consumption record, without raw credentials or permissions.
 
         Raises:
             UnAuthorizedException: A committed consumption already exists.
             Exception: SQL/commit failures propagate; rollback preserves reuse.
         """
         inserted = await self.revoke(token)
-        validate_refresh_consumption(inserted)
+        return validate_refresh_consumption(inserted)

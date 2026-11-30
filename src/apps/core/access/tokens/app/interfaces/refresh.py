@@ -2,41 +2,44 @@
 
 from typing import Protocol
 
+from src.apps.core.access.tokens.domain.models.db import RefreshUseModel
 from src.apps.core.access.tokens.domain.models.tokens import VerifiedToken
 
 
 class IRefreshUseService(Protocol):
-    async def revoke(self, token: VerifiedToken) -> bool:
+    async def revoke(self, token: VerifiedToken) -> RefreshUseModel | None:
         """Ensure a verified refresh identity can no longer be consumed.
 
         Args:
             token: Refresh metadata verified by the owning token service.
 
         Returns:
-            True when newly revoked, or False when previously consumed.
+            The new record or None when previously consumed.
         """
         ...
 
-    async def remove_expired(self, *, limit: int) -> int:
+    async def remove_expired(
+        self, *, limit: int
+    ) -> tuple[RefreshUseModel, ...]:
         """Remove one bounded batch of expired consumption records.
 
         Args:
             limit: Trusted maximum rows removed in this invocation.
 
         Returns:
-            Actual count removed using the service's current UTC cutoff.
+            Records removed using the service's current UTC cutoff.
             Unexpired records remain; outer transaction ownership applies.
         """
         ...
 
-    async def consume(self, token: VerifiedToken) -> None:
+    async def consume(self, token: VerifiedToken) -> RefreshUseModel:
         """Record a verified refresh identity in the owning transaction.
 
         Args:
             token: Refresh metadata verified by the owning token service.
 
         Returns:
-            None after this transaction records consumption; nested callers
+            The consumption record; nested callers
             retain commit ownership. Raw credential values are never stored.
 
         Raises:

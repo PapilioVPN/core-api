@@ -10,9 +10,9 @@ from src.apps.core.access.auth.app.validators.identity import (
     session_unavailable,
 )
 from src.apps.core.access.auth.domain.dtos.sessions import SessionList
-from src.apps.core.access.auth.domain.models.sessions import SessionModel
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
-from src.apps.core.access.auth.domain.results.sessions import SessionResult
+from src.apps.core.access.auth.domain.models.db import SessionModel
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.sessions import SessionResult
 from src.apps.core.access.auth.infra.pg.repositories.sessions import (
     SessionRepository,
 )
@@ -138,7 +138,7 @@ class SessionService:
         )
 
     @transactional
-    async def revoke(self, user_id: int, id: UUID) -> bool:
+    async def revoke(self, user_id: int, id: UUID) -> SessionModel | None:
         """Close one owned active session.
 
         Args:
@@ -146,13 +146,15 @@ class SessionService:
             id: Session UUID.
 
         Returns:
-            True if a live session was removed.
+            The removed live session or None if none matched.
         """
         revoked = await self.repo.revoke(user_id, id, now=datetime.now(UTC))
         return revoked
 
     @transactional
-    async def revoke_others(self, user_id: int, id: UUID) -> int:
+    async def revoke_others(
+        self, user_id: int, id: UUID
+    ) -> tuple[SessionModel, ...]:
         """Close other active sessions for the same account.
 
         Args:
@@ -160,24 +162,26 @@ class SessionService:
             id: Current session UUID to preserve.
 
         Returns:
-            Number of live sessions removed.
+            The other live sessions removed.
         """
-        count = await self.repo.revoke_others(
+        revoked = await self.repo.revoke_others(
             user_id, id, now=datetime.now(UTC)
         )
-        return count
+        return revoked
 
     @transactional
-    async def remove_expired(self, *, limit: int = 100) -> int:
+    async def remove_expired(
+        self, *, limit: int = 100
+    ) -> tuple[SessionModel, ...]:
         """Delete one bounded batch of expired sessions.
 
         Args:
             limit: Maximum number of rows to remove.
 
         Returns:
-            Count removed at the current UTC time.
+            The sessions removed at the current UTC time.
         """
-        count = await self.repo.remove_expired(
+        removed = await self.repo.remove_expired(
             now=datetime.now(UTC), limit=limit
         )
-        return count
+        return removed

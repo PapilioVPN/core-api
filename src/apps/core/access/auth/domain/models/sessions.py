@@ -1,21 +1,15 @@
-"""Persisted administrator sessions with UTC-aware lifetime boundaries."""
+"""Session metadata exposed to the owning administrator."""
 
+from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from papilio.infra.db.schema.entity import BaseEntity
-from papilio.infra.db.schema.fields import (
-    CharField,
-    ForeignKeyField,
-    TimestampField,
-)
-from sqlmodel import Field
 
-
-class SessionModel(BaseEntity):
-    id: UUID = Field(primary_key=True)
-    user_id: int = ForeignKeyField("tbl_users.id", ondelete="CASCADE")
-    created_at: datetime = TimestampField()
-    last_seen_at: datetime = TimestampField()
-    expires_at: datetime = TimestampField(index=True)
-    user_agent: str | None = CharField(255, nullable=True, default=None)
+@dataclass(frozen=True, slots=True)
+class SessionResult:
+    id: UUID
+    created_at: datetime
+    last_seen_at: datetime
+    expires_at: datetime
+    user_agent: str | None
+    current: bool

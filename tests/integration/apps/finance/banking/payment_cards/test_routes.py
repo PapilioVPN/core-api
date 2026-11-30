@@ -6,21 +6,21 @@ import pytest
 from dishka import AsyncContainer
 from fastapi import FastAPI
 from httpx import AsyncClient
-
-from scripts.seeders.registry import registered_seeds, select_seeds
-from scripts.seeders.run import run_seeds
-from src.apps.core.access.roles.app.interfaces.services import IRoleService
-from src.apps.core.access.roles.domain.dtos.records import RoleCreate
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserCreateCommand,
-)
-from src.apps.core.access.users.domain.dtos.records import UserCreate
 from src.apps.finance.banking.payment_cards.app.interfaces.queries import (
     ICardPickQuery,
 )
 from src.apps.finance.banking.payment_cards.domain.enums.records import (
     PaymentMode,
 )
+
+from scripts.seeders.registry import registered_seeds, select_seeds
+from scripts.seeders.run import run_seeds
+from src.apps.core.access.roles.app.interfaces.services import IRoleService
+from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
+from src.apps.core.access.users.app.interfaces.writes import (
+    IUserCreateService,
+)
+from src.apps.core.access.users.domain.dtos.crud import UserCreate
 from src.settings.config import CoreSettings
 
 pytestmark = pytest.mark.integration
@@ -60,7 +60,7 @@ async def headers(app: FastAPI, client: AsyncClient) -> dict[str, str]:
     async with container() as scope:
         roles = await scope.get(IRoleService)
         role = await roles.create(RoleCreate(key="banking", title="Banking"))
-        users = await scope.get(IUserCreateCommand)
+        users = await scope.get(IUserCreateService)
         user = await users.create(
             UserCreate(
                 first_name="Banking",

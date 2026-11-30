@@ -2,11 +2,11 @@
 
 from typing import Protocol
 
+from src.apps.core.access.tokens.domain.models.issued import TokenPair
 from src.apps.core.access.tokens.domain.models.tokens import (
     TokenIdentity,
     VerifiedToken,
 )
-from src.apps.core.access.tokens.domain.results.issued import TokenPair
 
 
 class ITokenService(Protocol):

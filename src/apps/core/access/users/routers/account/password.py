@@ -6,12 +6,12 @@ from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Depends
 from papilio.api.responses.envelope import APIResponse
 
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserPasswordCommand,
+from src.apps.core.access.users.app.interfaces.writes import (
+    IUserPasswordService,
 )
 from src.apps.core.access.users.domain.dtos.password import UserPasswordUpdate
 from src.apps.core.access.users.routers.schemas.records import UserOutput
@@ -26,7 +26,7 @@ router = APIRouter(
 async def patch_password(
     data: UserPasswordUpdate,
     identity: Annotated[AdminIdentity, Depends(current_admin)],
-    command: FromDishka[IUserPasswordCommand],
+    command: FromDishka[IUserPasswordService],
 ) -> APIResponse[UserOutput, None]:
     """Change the authenticated user's password through the existing owner.
 

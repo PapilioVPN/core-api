@@ -2,29 +2,29 @@
 
 from dishka import Provider, Scope, provide
 
-from src.apps.core.access.roles.app.commands.remove import RoleRemoveCommand
-from src.apps.core.access.roles.app.commands.role_scopes import (
-    RoleScopeBatchCreateCommand,
-    RoleScopeBatchUpdateCommand,
-    RoleScopeCreateCommand,
-    RoleScopeRemoveCommand,
-    RoleScopeUpdateCommand,
-)
-from src.apps.core.access.roles.app.interfaces.commands import (
-    IRoleRemoveCommand,
-    IRoleScopeBatchCreateCommand,
-    IRoleScopeBatchUpdateCommand,
-    IRoleScopeCreateCommand,
-    IRoleScopeRemoveCommand,
-    IRoleScopeUpdateCommand,
-)
-from src.apps.core.access.roles.app.interfaces.queries import IRoleQuery
+from src.apps.core.access.roles.app.interfaces.reader import IRoleReaderService
 from src.apps.core.access.roles.app.interfaces.services import (
     IRoleScopeService,
     IRoleService,
 )
-from src.apps.core.access.roles.app.queries.records import RoleQuery
+from src.apps.core.access.roles.app.interfaces.writes import (
+    IRoleRemoveService,
+    IRoleScopeBatchCreateService,
+    IRoleScopeBatchUpdateService,
+    IRoleScopeCreateService,
+    IRoleScopeRemoveService,
+    IRoleScopeUpdateService,
+)
 from src.apps.core.access.roles.app.services.crud import RoleService
+from src.apps.core.access.roles.app.services.grants import (
+    RoleScopeBatchCreateService,
+    RoleScopeBatchUpdateService,
+    RoleScopeCreateService,
+    RoleScopeRemoveService,
+    RoleScopeUpdateService,
+)
+from src.apps.core.access.roles.app.services.reader import RoleReaderService
+from src.apps.core.access.roles.app.services.remove import RoleRemoveService
 from src.apps.core.access.roles.app.services.role_scopes import (
     RoleScopeService,
 )
@@ -45,20 +45,20 @@ class RoleProvider(Provider):
     reader = provide(RoleReader)
     role_service = provide(RoleService, provides=IRoleService)
     assignment_service = provide(RoleScopeService, provides=IRoleScopeService)
-    query = provide(RoleQuery, provides=IRoleQuery)
+    query = provide(RoleReaderService, provides=IRoleReaderService)
     create_command = provide(
-        RoleScopeCreateCommand, provides=IRoleScopeCreateCommand
+        RoleScopeCreateService, provides=IRoleScopeCreateService
     )
     update_command = provide(
-        RoleScopeUpdateCommand, provides=IRoleScopeUpdateCommand
+        RoleScopeUpdateService, provides=IRoleScopeUpdateService
     )
     remove_scope = provide(
-        RoleScopeRemoveCommand, provides=IRoleScopeRemoveCommand
+        RoleScopeRemoveService, provides=IRoleScopeRemoveService
     )
     create_batch_command = provide(
-        RoleScopeBatchCreateCommand, provides=IRoleScopeBatchCreateCommand
+        RoleScopeBatchCreateService, provides=IRoleScopeBatchCreateService
     )
     update_batch_command = provide(
-        RoleScopeBatchUpdateCommand, provides=IRoleScopeBatchUpdateCommand
+        RoleScopeBatchUpdateService, provides=IRoleScopeBatchUpdateService
     )
-    remove_command = provide(RoleRemoveCommand, provides=IRoleRemoveCommand)
+    remove_command = provide(RoleRemoveService, provides=IRoleRemoveService)

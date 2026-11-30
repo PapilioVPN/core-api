@@ -9,13 +9,13 @@ from papilio.api.responses.envelope import APIResponse
 from papilio.api.responses.meta import PagerMeta
 from papilio.errors.exceptions import NotFoundException
 
-from src.apps.core.access.auth.app.interfaces.commands import (
-    ISessionRevokeCommand,
-    ISessionRevokeOthersCommand,
-)
 from src.apps.core.access.auth.app.interfaces.services import ISessionService
+from src.apps.core.access.auth.app.interfaces.writes import (
+    ISessionRevokeOthersService,
+    ISessionRevokeService,
+)
 from src.apps.core.access.auth.domain.dtos.sessions import SessionList
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
@@ -52,12 +52,12 @@ async def get_sessions(
 @router.delete("", response_model=APIResponse[RevokedOutput, None])
 async def delete_sessions(
     identity: CurrentAdmin,
-    command: FromDishka[ISessionRevokeOthersCommand],
+    command: FromDishka[ISessionRevokeOthersService],
 ) -> APIResponse[RevokedOutput, None]:
     """Close all other active sessions and return their count."""
-    count = await command.revoke_others(identity)
+    revoked = await command.revoke_others(identity)
     return APIResponse[RevokedOutput, None].from_data(
-        RevokedOutput(count=count)
+        RevokedOutput(count=len(revoked))
     )
 
 
@@ -65,10 +65,11 @@ async def delete_sessions(
 async def delete_session(
     id: UUID,
     identity: CurrentAdmin,
-    command: FromDishka[ISessionRevokeCommand],
+    command: FromDishka[ISessionRevokeService],
 ) -> APIResponse[None, None]:
     """Close one owned session, including the current session."""
-    if not await command.revoke(identity.user_id, id):
+    revoked = await command.revoke(identity.user_id, id)
+    if revoked is None:
         raise NotFoundException(
             message="Session not found",
             message_code="session_not_found",

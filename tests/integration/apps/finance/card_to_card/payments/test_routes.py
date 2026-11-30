@@ -13,18 +13,28 @@ from papilio.infra.db.transaction import transaction
 from papilio.infra.db.uow import PGUnitOfWork
 from papilio.utils.dates import utc_now
 from sqlalchemy import delete, select
+from src.apps.finance.banking.banks.domain.models.records import BankModel
+from src.apps.finance.banking.payment_cards.domain.models.records import (
+    PaymentCardModel,
+)
+from src.apps.finance.card_to_card.payments.domain.dtos.records import (
+    CardPaymentCreate,
+)
+from src.apps.finance.card_to_card.payments.domain.enums.records import (
+    PaymentMode,
+    PaymentStatus,
+)
+from src.apps.finance.card_to_card.payments.domain.models.records import (
+    CardPaymentModel,
+)
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
-from src.apps.finance.banking.banks.domain.models.records import BankModel
 from src.apps.finance.banking.banks.infra.pg.repositories.records import (
     BankRepository,
-)
-from src.apps.finance.banking.payment_cards.domain.models.records import (
-    PaymentCardModel,
 )
 from src.apps.finance.banking.payment_cards.infra.pg.repositories.crud import (
     PaymentCardRepository,
@@ -33,18 +43,8 @@ from src.apps.finance.card_to_card.payments.app.interfaces import commands
 from src.apps.finance.card_to_card.payments.app.interfaces.services import (
     ICardPaymentService,
 )
-from src.apps.finance.card_to_card.payments.domain.dtos.records import (
-    CardPaymentCreate,
-)
 from src.apps.finance.card_to_card.payments.domain.dtos.review import (
     CardPaymentReview,
-)
-from src.apps.finance.card_to_card.payments.domain.enums.records import (
-    PaymentMode,
-    PaymentStatus,
-)
-from src.apps.finance.card_to_card.payments.domain.models.records import (
-    CardPaymentModel,
 )
 from src.apps.finance.card_to_card.payments.infra.pg.repositories.crud import (
     CardPaymentRepository,

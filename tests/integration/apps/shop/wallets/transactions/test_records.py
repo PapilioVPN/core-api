@@ -12,26 +12,10 @@ from papilio.infra.db.uow import PGUnitOfWork
 from papilio.types.constants import INT64_MAX
 from sqlalchemy import func
 from sqlmodel import col, select
-
-from src.apps.core.access.roles.app.interfaces.services import IRoleService
-from src.apps.core.access.roles.domain.dtos.records import RoleCreate
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserCreateCommand,
-)
-from src.apps.core.access.users.domain.dtos.records import UserCreate
-from src.apps.shop.customers.profiles.app.interfaces.services import (
-    ICustomerService,
-)
 from src.apps.shop.customers.profiles.domain.dtos.records import ProfileCreate
-from src.apps.shop.wallets.balance.app.interfaces.services import (
-    IWalletBalanceService,
-)
 from src.apps.shop.wallets.transactions.app.interfaces.commands import (
     IWalletCreditCommand,
     IWalletDebitCommand,
-)
-from src.apps.shop.wallets.transactions.app.interfaces.services import (
-    IWalletTransactionService,
 )
 from src.apps.shop.wallets.transactions.domain.dtos.records import (
     TransactionPost,
@@ -39,6 +23,22 @@ from src.apps.shop.wallets.transactions.domain.dtos.records import (
 from src.apps.shop.wallets.transactions.domain.enums.records import Direction
 from src.apps.shop.wallets.transactions.domain.models.records import (
     WalletTransactionModel,
+)
+
+from src.apps.core.access.roles.app.interfaces.services import IRoleService
+from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
+from src.apps.core.access.users.app.interfaces.writes import (
+    IUserCreateService,
+)
+from src.apps.core.access.users.domain.dtos.crud import UserCreate
+from src.apps.shop.customers.profiles.app.interfaces.services import (
+    ICustomerService,
+)
+from src.apps.shop.wallets.balance.app.interfaces.services import (
+    IWalletBalanceService,
+)
+from src.apps.shop.wallets.transactions.app.interfaces.services import (
+    IWalletTransactionService,
 )
 from src.apps.shop.wallets.transactions.infra.pg.repositories.crud import (
     WalletTransactionRepository,
@@ -222,7 +222,7 @@ async def _headers(
         role = await roles.create(
             RoleCreate(key=f"wallet-test-{suffix}", title="Wallet Operator")
         )
-        users = await scope.get(IUserCreateCommand)
+        users = await scope.get(IUserCreateService)
         await users.create(
             UserCreate(
                 first_name="Wallet",

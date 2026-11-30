@@ -17,14 +17,14 @@ from src.apps.core.access.roles.app.interfaces.services import (
     IRoleScopeService,
     IRoleService,
 )
-from src.apps.core.access.roles.domain.dtos.records import RoleCreate
+from src.apps.core.access.roles.domain.dtos.crud import RoleCreate
 from src.apps.core.access.roles.domain.dtos.role_scopes import RoleScopeCreate
 from src.apps.core.access.scopes.app.interfaces.services import IScopeService
-from src.apps.core.access.scopes.domain.dtos.records import ScopeCreate
-from src.apps.core.access.users.app.interfaces.commands import (
-    IUserCreateCommand,
+from src.apps.core.access.scopes.domain.dtos.crud import ScopeCreate
+from src.apps.core.access.users.app.interfaces.writes import (
+    IUserCreateService,
 )
-from src.apps.core.access.users.domain.dtos.records import UserCreate
+from src.apps.core.access.users.domain.dtos.crud import UserCreate
 from src.apps.core.storage.files.app.interfaces.uploads import IFileUpload
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
 from src.apps.core.storage.providers.domain.dtos.configs import S3Config
@@ -68,7 +68,7 @@ async def test_local_and_s3(
             RoleCreate(key="storage-test", title="Storage Operator")
         )
         role_id = role.id
-        users = await scope.get(IUserCreateCommand)
+        users = await scope.get(IUserCreateService)
         user = await users.create(
             UserCreate(
                 first_name="Storage",

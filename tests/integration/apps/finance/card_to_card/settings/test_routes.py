@@ -11,26 +11,26 @@ from fastapi import FastAPI
 from httpx import AsyncClient
 from papilio.infra.db.transaction import transaction
 from papilio.infra.redis.client import RedisClient, resolve
-
-from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
-from src.apps.core.access.auth.domain.results.identity import AdminIdentity
-from src.apps.core.access.auth.routers.dependencies.identity import (
-    current_admin,
-)
-from src.apps.finance.card_to_card.settings.app.interfaces.cache import (
-    ITransferSettingsCache,
-)
 from src.apps.finance.card_to_card.settings.app.interfaces.queries import (
     ITransferSettingsQuery,
 )
 from src.apps.finance.card_to_card.settings.domain.enums.records import (
     SettingsKey,
 )
-from src.apps.finance.card_to_card.settings.infra.pg.repositories.crud import (
-    TransferSettingsRepository,
-)
 from src.apps.finance.card_to_card.settings.infra.redis.repositories import (
     records as cache_records,
+)
+
+from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
+from src.apps.core.access.auth.domain.models.identity import AdminIdentity
+from src.apps.core.access.auth.routers.dependencies.identity import (
+    current_admin,
+)
+from src.apps.finance.card_to_card.settings.app.interfaces.cache import (
+    ITransferSettingsCache,
+)
+from src.apps.finance.card_to_card.settings.infra.pg.repositories.crud import (
+    TransferSettingsRepository,
 )
 from src.settings.config import CoreSettings
 

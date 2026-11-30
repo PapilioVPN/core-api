@@ -16,7 +16,7 @@ from papilio.infra.db.transaction import transaction
 from src.apps.core.access.auth.app.interfaces.services import ISessionService
 from src.apps.core.access.tokens.app.interfaces.services import ITokenService
 from src.apps.core.access.tokens.domain.models.tokens import TokenIdentity
-from src.apps.core.access.users.app.commands.owner import OwnerCommand
+from src.apps.core.access.users.app.services.owner import OwnerSetupService
 from src.apps.core.access.users.domain.dtos.owner import OwnerCreate
 
 pytestmark = pytest.mark.integration
@@ -31,10 +31,10 @@ async def test_core_access(app: FastAPI, client: AsyncClient) -> None:
         password="owner-password-for-test",
     )
     async with container() as scope:
-        await (await scope.get(OwnerCommand)).create(owner)
+        await (await scope.get(OwnerSetupService)).create(owner)
     async with container() as scope:
         with pytest.raises(ConflictException):
-            await (await scope.get(OwnerCommand)).create(owner)
+            await (await scope.get(OwnerSetupService)).create(owner)
 
     assert (
         await client.get("/admin/health/resources/memory")
@@ -171,11 +171,30 @@ async def test_core_access(app: FastAPI, client: AsyncClient) -> None:
     assert changed.json()["data"]["permissions"] == 0
     batch = await client.patch(
         f"{grants}/batch",
-        json={"items": [{"scope_id": scope_id, "permissions": 1}]},
+        json={
+            "items": [
+                {"scope_id": scope_id, "permissions": 1},
+                {"scope_id": 99999999, "permissions": 1},
+            ]
+        },
         headers=headers,
     )
     assert batch.status_code == 200, batch.text
     assert batch.json()["data"][0]["permissions"] == 1
+    assert batch.json()["errors"][0]["loc"] == ["items", 1]
+
+    for method in ("POST", "PATCH"):
+        failure = await client.request(
+            method,
+            f"{grants}/batch",
+            json={"items": [{"scope_id": 99999999, "permissions": 1}]},
+            headers=headers,
+        )
+        assert failure.status_code == 400, failure.text
+        failed = failure.json()
+        assert failed["success"] is False
+        assert "data" not in failed
+        assert failed["error"]["errors"][0]["loc"] == ["items", 0]
 
     user = await client.post(
         "/admin/users",
@@ -351,8 +370,10 @@ async def test_core_access(app: FastAPI, client: AsyncClient) -> None:
     assert page.json()["meta"]["total_items"] == 2
     async with container() as scope:
         service = await scope.get(ISessionService)
-        assert await service.remove_expired(limit=100) == 1
-        assert await service.remove_expired(limit=100) == 0
+        [removed] = await service.remove_expired(limit=100)
+        assert removed.user_id == profile["id"]
+        assert removed.expires_at <= datetime.now(UTC)
+        assert await service.remove_expired(limit=100) == ()
         session_id = UUID(current["id"])
         expires_at = datetime.now(UTC) + timedelta(days=1)
         async with transaction():
@@ -397,11 +418,12 @@ async def test_core_access(app: FastAPI, client: AsyncClient) -> None:
     ).status_code == 401
     page = await client.get(sessions_url, headers=rotated_headers)
     assert [item["id"] for item in page.json()["data"]] == [current["id"]]
-    assert (
-        await client.delete(
-            f"{sessions_url}/{other['id']}", headers=rotated_headers
-        )
-    ).status_code == 404
+    missing = await client.delete(
+        f"{sessions_url}/{other['id']}", headers=rotated_headers
+    )
+    assert missing.status_code == 404, missing.text
+    assert missing.json()["error"]["message_code"] == "session_not_found"
+    assert "data" not in missing.json()
     replay = await client.post(
         refresh_url,
         json={"refresh_token": tokens["refresh_token"]},
