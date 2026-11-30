@@ -7,19 +7,20 @@ from papilio.errors.exceptions import NotFoundException
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
+from src.apps.finance.banking.banks.app.interfaces.repositories import (
+    IBankPrefixReader,
+    IBankRepository,
+)
 from src.apps.finance.banking.banks.domain.dtos.list import BankList
 from src.apps.finance.banking.banks.domain.models.db import BankModel
 from src.apps.finance.banking.banks.domain.models.prefix import BankMatch
-
-from ...infra.pg.repositories.prefixes import BankPrefixReader
-from ...infra.pg.repositories.records import BankRepository
 
 
 class BankReaderService(IDChecks[BankModel]):
     entity = "Bank"
 
     def __init__(
-        self, repo: BankRepository, prefixes: BankPrefixReader
+        self, repo: IBankRepository, prefixes: IBankPrefixReader
     ) -> None:
         """Bind bank reads to the request.
 

@@ -11,13 +11,15 @@ from src.apps.finance.banking.payment_cards.domain.models.db import (
     PaymentCardModel,
 )
 
-from ...infra.pg.repositories.crud import PaymentCardRepository
+from ..interfaces.repositories import (
+    IPaymentCardRepository,
+)
 
 
 class PaymentCardService(IDChecks[PaymentCardModel]):
     entity = "PaymentCard"
 
-    def __init__(self, repo: PaymentCardRepository) -> None:
+    def __init__(self, repo: IPaymentCardRepository) -> None:
         """Bind card persistence to the request.
 
         Args:

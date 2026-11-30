@@ -16,13 +16,15 @@ from src.apps.finance.banking.card_prefixes.domain.models.db import (
     CardPrefixModel,
 )
 
-from ...infra.pg.repositories.crud import CardPrefixRepository
+from ..interfaces.repositories import (
+    ICardPrefixRepository,
+)
 
 
 class CardPrefixService(IDChecks[CardPrefixModel]):
     entity = "CardPrefix"
 
-    def __init__(self, repo: CardPrefixRepository) -> None:
+    def __init__(self, repo: ICardPrefixRepository) -> None:
         """Bind the card prefix repository for the current unit of work.
 
         Args:
