@@ -1,6 +1,5 @@
 """Measured Redis health operations on the client's owning loop."""
 
-from src.apps.core.system.health.app.helper.mappers import HealthMapper
 from src.apps.core.system.health.app.interfaces.probes import IRedisProbe
 from src.apps.core.system.health.app.services.measurement import Measurement
 from src.apps.core.system.health.domain.models.services import HealthResult
@@ -28,5 +27,9 @@ class RedisHealthService:
             Status ok/nok, boolean availability and attempt milliseconds.
         """
         measured = await Measurement.run(self.redis.ping)
-        result = HealthMapper.ping(measured)
+        result = HealthResult(
+            status="ok" if measured.value else "nok",
+            value=measured.value,
+            duration_ms=measured.duration_ms,
+        )
         return result
