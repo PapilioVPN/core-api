@@ -1,5 +1,6 @@
 """Check automatic payment eligibility and reserve a payable amount."""
 
+from collections.abc import Set
 from datetime import timedelta
 
 from papilio.errors.exceptions import ConflictException, ValidationException
@@ -21,7 +22,6 @@ from src.apps.finance.card_to_card.settings.domain.enums.keys import (
 )
 
 from ....settings.app.interfaces.services import ITransferSettingsService
-from ..helper.amount import AmountCode
 from ..interfaces.services import ICardPaymentService
 
 
@@ -83,7 +83,7 @@ class AutoPaymentService:
             if first <= last
             else set()
         )
-        terms = AmountCode.assign(first, last, digits, reserved)
+        terms = self._assign_amount(first, last, digits, reserved)
         if terms is None:
             raise ConflictException(
                 message="No transfer amount is available in this range.",
@@ -99,3 +99,22 @@ class AutoPaymentService:
             expires_at=expires_at,
         )
         return payment
+
+    @staticmethod
+    def _assign_amount(
+        first: int, last: int, digits: int, reserved: Set[int]
+    ) -> tuple[int, str] | None:
+        """Return the lowest free amount and its code."""
+        amount = next(
+            (
+                value
+                for value in range(first, last + 1)
+                if value not in reserved
+            ),
+            None,
+        )
+        return (
+            (amount, str(amount).zfill(digits)[-digits:])
+            if amount is not None
+            else None
+        )
