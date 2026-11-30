@@ -1,6 +1,7 @@
 """The context-owned file transfer contract."""
 
 from collections.abc import Awaitable, Callable
+from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
 from anyio.abc import ByteReceiveStream
@@ -8,6 +9,14 @@ from anyio.abc import ByteReceiveStream
 from src.apps.core.storage.files.domain.dtos.uploads import FileUpload
 from src.apps.core.storage.files.domain.models.staging import StagedFile
 from src.apps.core.storage.files.domain.models.uploads import FileUploadResult
+
+
+class IFileStager(Protocol):
+    def stage(
+        self, source: ByteReceiveStream, *, max_bytes: int
+    ) -> AbstractAsyncContextManager[StagedFile]:
+        """Yield a temporary file, its digest and its size."""
+        ...
 
 
 class IFileUpload(Protocol):

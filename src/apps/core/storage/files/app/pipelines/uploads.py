@@ -20,6 +20,7 @@ from src.apps.core.storage.files.app.interfaces.services import (
     IFileContentService,
     IFileService,
 )
+from src.apps.core.storage.files.app.interfaces.uploads import IFileStager
 from src.apps.core.storage.files.app.validators.uploads import (
     FileUploadValidation,
 )
@@ -34,7 +35,6 @@ from src.apps.core.storage.files.domain.models.uploads import (
     FileUploadDestination,
     FileUploadResult,
 )
-from src.apps.core.storage.files.infra.content.staging import FileStager
 from src.apps.core.storage.providers.app.interfaces.services import (
     IStorageProviderConfigService,
 )
@@ -43,7 +43,7 @@ from src.apps.core.storage.providers.app.interfaces.services import (
 class FileUploadPipeline:
     def __init__(
         self,
-        stager: FileStager,
+        stager: IFileStager,
         local: ILocalFileStorage,
         s3: IS3FileStorage,
         container: AsyncContainer,

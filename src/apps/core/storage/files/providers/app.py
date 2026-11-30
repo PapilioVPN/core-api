@@ -13,6 +13,7 @@ from src.apps.core.storage.files.app.interfaces.downloads import (
 from src.apps.core.storage.files.app.interfaces.local import ILocalFileStorage
 from src.apps.core.storage.files.app.interfaces.s3 import IS3FileStorage
 from src.apps.core.storage.files.app.interfaces.uploads import (
+    IFileStager,
     IFileUpload,
 )
 from src.apps.core.storage.files.app.pipelines.downloads import (
@@ -59,7 +60,7 @@ class StorageFileAppProvider(Provider):
     @provide(scope=Scope.APP)
     async def stager(
         self, config: StorageConfig, threads: ThreadRunner
-    ) -> FileStager:
+    ) -> IFileStager:
         """Prepare the staging parent and bind the shared thread runner.
 
         Args:
