@@ -2,6 +2,9 @@
 
 from dishka import Provider, Scope, provide
 
+from src.apps.shop.products.durations.app.interfaces.repositories import (
+    IDurationRepository,
+)
 from src.apps.shop.products.durations.app.interfaces.services import (
     IDurationService,
 )
@@ -14,5 +17,5 @@ from src.apps.shop.products.durations.infra.pg.repositories.crud import (
 class DurationsProvider(Provider):
     scope = Scope.REQUEST
 
-    repo = provide(DurationRepository)
+    repo = provide(DurationRepository, provides=IDurationRepository)
     durations = provide(DurationService, provides=IDurationService)

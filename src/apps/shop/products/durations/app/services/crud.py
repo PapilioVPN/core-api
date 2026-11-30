@@ -6,18 +6,18 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
+from src.apps.shop.products.durations.app.interfaces.repositories import (
+    IDurationRepository,
+)
 from src.apps.shop.products.durations.domain.dtos.create import DurationCreate
 from src.apps.shop.products.durations.domain.dtos.list import DurationList
 from src.apps.shop.products.durations.domain.models.db import DurationModel
-from src.apps.shop.products.durations.infra.pg.repositories.crud import (
-    DurationRepository,
-)
 
 
 class DurationService(IDChecks[DurationModel]):
     entity = "Duration"
 
-    def __init__(self, repo: DurationRepository) -> None:
+    def __init__(self, repo: IDurationRepository) -> None:
         """Bind the request's duration repository."""
         self.repo = repo
 
