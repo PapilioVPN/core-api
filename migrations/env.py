@@ -17,7 +17,15 @@ RETIRED_TABLES = {
     "tbl_attributes",
     "tbl_categories",
     "tbl_category_attributes",
+    "tbl_nodes",
     "tbl_volume_ranges_legacy",
+    "tbl_xray_desired_revisions",
+    "tbl_xray_restart_rollout_targets",
+    "tbl_xray_restart_rollouts",
+    "tbl_xray_revisions",
+    "tbl_xray_routing_operations",
+    "tbl_xray_starts",
+    "tbl_xray_traffic_resets",
 }
 
 get_bootstrapper().boot_sqlmodels()

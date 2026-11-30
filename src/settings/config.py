@@ -38,7 +38,6 @@ class CoreSettings(Settings):
             "src.apps.core",
             "src.apps.shop",
             "src.apps.finance",
-            "src.apps.network",
         ],
         tables_path="infra.pg.tables",
     )
