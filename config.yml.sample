@@ -20,7 +20,7 @@ db:
   pool_recycle: 1800
   pool_size: 5
   # The Outbox relay uses two connections per configured publication.
-  max_overflow: 18
+  max_overflow: 36
 crypto:
   encryption_key: replace-with-private-encryption-key
   password_salt: null
