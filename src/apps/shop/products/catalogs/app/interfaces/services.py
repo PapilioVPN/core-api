@@ -3,9 +3,12 @@
 from collections.abc import Sequence
 from typing import Protocol
 
-from src.apps.shop.products.catalogs.domain.models.records import CatalogModel
-
-from ...domain.dtos.records import CatalogPatch, DurationRef, VolumeRef
+from src.apps.shop.products.catalogs.domain.dtos.terms import (
+    DurationRef,
+    VolumeRef,
+)
+from src.apps.shop.products.catalogs.domain.dtos.update import CatalogPatch
+from src.apps.shop.products.catalogs.domain.models.db import CatalogModel
 
 
 class ICatalogService(Protocol):

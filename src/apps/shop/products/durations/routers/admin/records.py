@@ -14,10 +14,8 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 from src.apps.shop.products.durations.app.interfaces.services import (
     IDurationService,
 )
-from src.apps.shop.products.durations.domain.dtos.records import (
-    DurationCreate,
-    DurationList,
-)
+from src.apps.shop.products.durations.domain.dtos.create import DurationCreate
+from src.apps.shop.products.durations.domain.dtos.list import DurationList
 from src.apps.shop.products.durations.routers.schemas.records import (
     DurationOutput,
 )

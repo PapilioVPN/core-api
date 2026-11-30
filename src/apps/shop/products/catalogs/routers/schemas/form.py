@@ -2,7 +2,7 @@
 
 from papilio.schemas.outputs import BaseOutput, EnumOut
 
-from src.apps.shop.products.catalogs.domain.dtos.records import MIN_PRICE
+from src.apps.shop.products.catalogs.domain.dtos.price import MIN_PRICE
 from src.apps.shop.products.durations.routers.schemas.records import (
     DurationOutput,
 )

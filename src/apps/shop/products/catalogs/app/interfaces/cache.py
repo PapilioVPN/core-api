@@ -3,9 +3,7 @@
 from collections.abc import Sequence
 from typing import Protocol
 
-from src.apps.shop.products.catalogs.domain.results.details import (
-    CatalogDetail,
-)
+from src.apps.shop.products.catalogs.domain.models.detail import CatalogDetail
 
 
 class ICatalogCache(Protocol):

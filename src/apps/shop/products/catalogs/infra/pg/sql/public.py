@@ -3,7 +3,7 @@
 from sqlalchemy import Nullable, Select, select
 from sqlmodel import col
 
-from src.apps.shop.products.catalogs.domain.enums.records import CatalogStatus
+from src.apps.shop.products.catalogs.domain.enums.status import CatalogStatus
 from src.apps.shop.products.catalogs.infra.pg.tables import CatalogTable
 from src.apps.shop.products.durations.domain.enums.start import DurationStart
 from src.apps.shop.products.durations.infra.pg.tables import DurationTable

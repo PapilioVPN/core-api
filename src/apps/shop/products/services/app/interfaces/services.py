@@ -5,12 +5,12 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from src.apps.shop.products.services.domain.dtos.records import (
+from src.apps.shop.products.services.domain.dtos.crud import (
     ServiceCreate,
     ServiceList,
     ServiceUpdate,
 )
-from src.apps.shop.products.services.domain.models.records import ServiceModel
+from src.apps.shop.products.services.domain.models.db import ServiceModel
 
 
 class IShopService(Protocol):

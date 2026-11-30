@@ -9,7 +9,7 @@ from papilio.api.responses.meta import PagerMeta
 from papilio.types.aliases import IdType
 
 from src.apps.shop.products.catalogs.app.interfaces.public import (
-    IServiceCatalogQuery,
+    IServiceCatalogSearchService,
 )
 from src.apps.shop.products.catalogs.domain.dtos.public import (
     ServiceCatalogSearch,
@@ -25,7 +25,7 @@ router = APIRouter(prefix="/public/services", route_class=DishkaRoute)
 async def get_service_catalogs(
     service_id: IdType,
     data: Annotated[ServiceCatalogSearch, Query()],
-    query: FromDishka[IServiceCatalogQuery],
+    query: FromDishka[IServiceCatalogSearchService],
 ) -> APIResponse[PublicCatalogOutput, PagerMeta]:
     """Search published offers that belong to the selected service.
 

@@ -9,17 +9,20 @@ from papilio.types.aliases import (
     ValueType,
 )
 from papilio.types.enums import SortOrder
+from pydantic import Field
 
-from src.apps.shop.products.catalogs.domain.enums.records import (
-    CatalogSort,
-    CatalogStatus,
-)
+from src.apps.shop.products.catalogs.domain.enums.sort import CatalogSort
+from src.apps.shop.products.catalogs.domain.enums.status import CatalogStatus
 
 
 class CatalogSearch(BaseDTO):
     q: ValueType | None = None
-    service_id: IdType | None = None
-    status: CatalogStatus | None = None
+    service_id: list[IdType] | None = Field(
+        default=None, min_length=1, max_length=100
+    )
+    status: list[CatalogStatus] | None = Field(
+        default=None, min_length=1, max_length=100
+    )
     is_unlimited: bool | None = None
     volume_id: IdType | None = None
     duration_id: IdType | None = None

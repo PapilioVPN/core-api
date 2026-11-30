@@ -9,9 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col
 
 from src.apps.shop.products.durations.domain.enums.start import DurationStart
-from src.apps.shop.products.durations.domain.models.records import (
-    DurationModel,
-)
+from src.apps.shop.products.durations.domain.models.db import DurationModel
 from src.apps.shop.products.durations.infra.pg.tables import DurationTable
 
 

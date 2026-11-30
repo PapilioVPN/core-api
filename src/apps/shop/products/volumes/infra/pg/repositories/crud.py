@@ -8,7 +8,7 @@ from sqlalchemy import text, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col
 
-from src.apps.shop.products.volumes.domain.models.records import VolumeModel
+from src.apps.shop.products.volumes.domain.models.db import VolumeModel
 from src.apps.shop.products.volumes.infra.pg.tables import VolumeTable
 
 

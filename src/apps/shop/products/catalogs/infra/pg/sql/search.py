@@ -4,7 +4,7 @@ from sqlalchemy import Select, func, or_, select
 from sqlmodel import col
 
 from src.apps.shop.products.catalogs.domain.dtos.search import CatalogSearch
-from src.apps.shop.products.catalogs.domain.enums.records import CatalogSort
+from src.apps.shop.products.catalogs.domain.enums.sort import CatalogSort
 from src.apps.shop.products.catalogs.infra.pg.tables import CatalogTable
 from src.apps.shop.products.services.infra.pg.tables import ServiceTable
 
@@ -29,9 +29,9 @@ def search(data: CatalogSearch) -> Select[tuple[CatalogTable]]:
     table = CatalogTable
     stmt = _matching(data.q)
     if data.service_id is not None:
-        stmt = stmt.where(col(table.service_id) == data.service_id)
+        stmt = stmt.where(col(table.service_id).in_(data.service_id))
     if data.status is not None:
-        stmt = stmt.where(col(table.status) == data.status)
+        stmt = stmt.where(col(table.status).in_(data.status))
     if data.volume_id is not None:
         stmt = stmt.where(col(table.volume_id) == data.volume_id)
     if data.is_unlimited is not None:

@@ -14,7 +14,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 from src.apps.shop.products.volumes.app.interfaces.services import (
     IVolumeService,
 )
-from src.apps.shop.products.volumes.domain.dtos.records import (
+from src.apps.shop.products.volumes.domain.dtos.volumes import (
     VolumeCreate,
     VolumeList,
 )

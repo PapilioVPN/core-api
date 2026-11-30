@@ -2,56 +2,60 @@
 
 from dishka import Provider, Scope, provide
 
-from src.apps.shop.products.catalogs.app.commands.records import (
-    CatalogCreateCommand,
-    CatalogUpdateCommand,
-)
 from src.apps.shop.products.catalogs.app.interfaces.cache import ICatalogCache
-from src.apps.shop.products.catalogs.app.interfaces.commands import (
-    ICatalogCreateCommand,
-    ICatalogUpdateCommand,
+from src.apps.shop.products.catalogs.app.interfaces.edit import (
+    ICatalogCreateService,
+    ICatalogUpdateService,
 )
 from src.apps.shop.products.catalogs.app.interfaces.public import (
-    IPublicCatalogQuery,
-    IServiceCatalogQuery,
+    IPublicCatalogReaderService,
+    IServiceCatalogSearchService,
 )
-from src.apps.shop.products.catalogs.app.interfaces.queries import (
-    ICatalogFormQuery,
-    ICatalogQuery,
-    ICatalogSearchQuery,
+from src.apps.shop.products.catalogs.app.interfaces.reads import (
+    ICatalogFormService,
+    ICatalogReaderService,
+    ICatalogSearchService,
 )
 from src.apps.shop.products.catalogs.app.interfaces.services import (
     ICatalogService,
     ICatalogTermsService,
 )
-from src.apps.shop.products.catalogs.app.queries.form import CatalogFormQuery
-from src.apps.shop.products.catalogs.app.queries.public import (
-    PublicCatalogQuery,
-)
-from src.apps.shop.products.catalogs.app.queries.records import CatalogQuery
-from src.apps.shop.products.catalogs.app.queries.search import (
-    CatalogSearchQuery,
-)
-from src.apps.shop.products.catalogs.app.queries.service import (
-    ServiceCatalogQuery,
+from src.apps.shop.products.catalogs.app.services.by_service import (
+    ServiceCatalogSearchService,
 )
 from src.apps.shop.products.catalogs.app.services.crud import CatalogService
-from src.apps.shop.products.catalogs.infra.pg.readers.details import (
-    CatalogReader,
+from src.apps.shop.products.catalogs.app.services.edit import (
+    CatalogCreateService,
+    CatalogUpdateService,
 )
-from src.apps.shop.products.catalogs.infra.pg.readers.public import (
-    PublicCatalogReader,
+from src.apps.shop.products.catalogs.app.services.form import (
+    CatalogFormService,
 )
-from src.apps.shop.products.catalogs.infra.pg.readers.search import (
-    CatalogSearchReader,
+from src.apps.shop.products.catalogs.app.services.public import (
+    PublicCatalogReaderService,
 )
-from src.apps.shop.products.catalogs.infra.pg.readers.service import (
-    ServiceCatalogReader,
+from src.apps.shop.products.catalogs.app.services.reader import (
+    CatalogReaderService,
+)
+from src.apps.shop.products.catalogs.app.services.search import (
+    CatalogSearchService,
 )
 from src.apps.shop.products.catalogs.infra.pg.repositories.crud import (
     CatalogRepository,
 )
-from src.apps.shop.products.catalogs.infra.redis.repositories.details import (
+from src.apps.shop.products.catalogs.infra.pg.repositories.details import (
+    CatalogReader,
+)
+from src.apps.shop.products.catalogs.infra.pg.repositories.public import (
+    PublicCatalogReader,
+)
+from src.apps.shop.products.catalogs.infra.pg.repositories.search import (
+    CatalogSearchReader,
+)
+from src.apps.shop.products.catalogs.infra.pg.repositories.service import (
+    ServiceCatalogReader,
+)
+from src.apps.shop.products.catalogs.infra.redis.store import (
     CatalogCache,
 )
 
@@ -68,15 +72,19 @@ class CatalogProvider(Provider):
     catalogs = provide(CatalogService, provides=ICatalogService)
     terms = provide(CatalogTermsService, provides=ICatalogTermsService)
     create_command = provide(
-        CatalogCreateCommand, provides=ICatalogCreateCommand
+        CatalogCreateService, provides=ICatalogCreateService
     )
     update_command = provide(
-        CatalogUpdateCommand, provides=ICatalogUpdateCommand
+        CatalogUpdateService, provides=ICatalogUpdateService
     )
-    query = provide(CatalogQuery, provides=ICatalogQuery)
-    search = provide(CatalogSearchQuery, provides=ICatalogSearchQuery)
-    form = provide(CatalogFormQuery, provides=ICatalogFormQuery)
+    query = provide(CatalogReaderService, provides=ICatalogReaderService)
+    search = provide(CatalogSearchService, provides=ICatalogSearchService)
+    form = provide(CatalogFormService, provides=ICatalogFormService)
     public_reader = provide(PublicCatalogReader)
-    public = provide(PublicCatalogQuery, provides=IPublicCatalogQuery)
+    public = provide(
+        PublicCatalogReaderService, provides=IPublicCatalogReaderService
+    )
     service_reader = provide(ServiceCatalogReader)
-    service = provide(ServiceCatalogQuery, provides=IServiceCatalogQuery)
+    service = provide(
+        ServiceCatalogSearchService, provides=IServiceCatalogSearchService
+    )

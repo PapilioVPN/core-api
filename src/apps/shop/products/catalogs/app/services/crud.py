@@ -7,8 +7,8 @@ from papilio.tools.checks import IDChecks
 
 from src.apps.shop.products.catalogs.app.decorators.records import forget_cache
 from src.apps.shop.products.catalogs.app.interfaces.cache import ICatalogCache
-from src.apps.shop.products.catalogs.domain.dtos.records import CatalogPatch
-from src.apps.shop.products.catalogs.domain.models.records import CatalogModel
+from src.apps.shop.products.catalogs.domain.dtos.update import CatalogPatch
+from src.apps.shop.products.catalogs.domain.models.db import CatalogModel
 from src.apps.shop.products.catalogs.infra.pg.repositories.crud import (
     CatalogRepository,
 )

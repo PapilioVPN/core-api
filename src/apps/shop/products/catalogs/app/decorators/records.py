@@ -8,7 +8,7 @@ from typing import Any, Concatenate
 from src.apps.shop.products.catalogs.app.interfaces.cache import (
     ICatalogCacheOwner,
 )
-from src.apps.shop.products.catalogs.domain.models.records import CatalogModel
+from src.apps.shop.products.catalogs.domain.models.db import CatalogModel
 
 
 class forget_cache:

@@ -5,13 +5,9 @@ from typing import Protocol
 
 from papilio.schemas.results import PagedType
 
-from src.apps.shop.products.durations.domain.dtos.records import (
-    DurationCreate,
-    DurationList,
-)
-from src.apps.shop.products.durations.domain.models.records import (
-    DurationModel,
-)
+from src.apps.shop.products.durations.domain.dtos.create import DurationCreate
+from src.apps.shop.products.durations.domain.dtos.list import DurationList
+from src.apps.shop.products.durations.domain.models.db import DurationModel
 
 
 class IDurationService(Protocol):

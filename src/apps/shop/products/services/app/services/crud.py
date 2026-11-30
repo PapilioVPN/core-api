@@ -6,12 +6,12 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
-from src.apps.shop.products.services.domain.dtos.records import (
+from src.apps.shop.products.services.domain.dtos.crud import (
     ServiceCreate,
     ServiceList,
     ServiceUpdate,
 )
-from src.apps.shop.products.services.domain.models.records import ServiceModel
+from src.apps.shop.products.services.domain.models.db import ServiceModel
 from src.apps.shop.products.services.infra.pg.repositories.crud import (
     ServiceRepository,
 )

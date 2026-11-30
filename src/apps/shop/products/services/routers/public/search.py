@@ -8,7 +8,7 @@ from papilio.api.responses.envelope import APIResponse
 from papilio.api.responses.meta import PagerMeta
 
 from src.apps.shop.products.services.app.interfaces.public import (
-    IPublicServiceQuery,
+    IPublicServiceSearchService,
 )
 from src.apps.shop.products.services.domain.dtos.public import (
     PublicServiceSearch,
@@ -23,7 +23,7 @@ router = APIRouter(prefix="/public/services", route_class=DishkaRoute)
 @router.get("")
 async def get_services(
     data: Annotated[PublicServiceSearch, Query()],
-    query: FromDishka[IPublicServiceQuery],
+    query: FromDishka[IPublicServiceSearchService],
 ) -> APIResponse[PublicServiceOutput, PagerMeta]:
     """Search the services available in the storefront.
 

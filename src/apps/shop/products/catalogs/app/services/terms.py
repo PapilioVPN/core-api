@@ -1,13 +1,15 @@
 """Resolve the catalog's reusable volume and duration definitions."""
 
+from src.apps.shop.products.catalogs.domain.dtos.terms import (
+    DurationRef,
+    VolumeRef,
+)
 from src.apps.shop.products.durations.app.interfaces.services import (
     IDurationService,
 )
 from src.apps.shop.products.volumes.app.interfaces.services import (
     IVolumeService,
 )
-
-from ...domain.dtos.records import DurationRef, VolumeRef
 
 
 class CatalogTermsService:

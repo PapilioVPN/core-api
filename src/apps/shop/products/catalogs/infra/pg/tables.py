@@ -3,7 +3,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index
 
-from src.apps.shop.products.catalogs.domain.models.records import CatalogModel
+from src.apps.shop.products.catalogs.domain.models.db import CatalogModel
 
 
 class CatalogTable(CatalogModel, BaseTable, table=True):

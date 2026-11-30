@@ -8,7 +8,7 @@ from papilio.schemas.results import PagedType
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import col
 
-from src.apps.shop.products.services.domain.models.records import ServiceModel
+from src.apps.shop.products.services.domain.models.db import ServiceModel
 from src.apps.shop.products.services.infra.pg.tables import ServiceTable
 
 

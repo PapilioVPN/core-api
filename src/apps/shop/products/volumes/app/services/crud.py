@@ -6,11 +6,11 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
-from src.apps.shop.products.volumes.domain.dtos.records import (
+from src.apps.shop.products.volumes.domain.dtos.volumes import (
     VolumeCreate,
     VolumeList,
 )
-from src.apps.shop.products.volumes.domain.models.records import VolumeModel
+from src.apps.shop.products.volumes.domain.models.db import VolumeModel
 from src.apps.shop.products.volumes.infra.pg.repositories.crud import (
     VolumeRepository,
 )

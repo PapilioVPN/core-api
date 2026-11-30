@@ -6,7 +6,7 @@ from papilio.api.responses.envelope import APIResponse
 from papilio.types.aliases import IdType
 
 from src.apps.shop.products.catalogs.app.interfaces.public import (
-    IPublicCatalogQuery,
+    IPublicCatalogReaderService,
 )
 from src.apps.shop.products.catalogs.routers.schemas.public import (
     PublicCatalogOutput,
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/public/catalogs", route_class=DishkaRoute)
 
 @router.get("/{id:int}")
 async def get_catalog(
-    id: IdType, query: FromDishka[IPublicCatalogQuery]
+    id: IdType, query: FromDishka[IPublicCatalogReaderService]
 ) -> APIResponse[PublicCatalogOutput, None]:
     """Read one visible offer by catalog ID.
 

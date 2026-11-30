@@ -14,7 +14,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 from src.apps.shop.products.services.app.interfaces.services import (
     IShopService,
 )
-from src.apps.shop.products.services.domain.dtos.records import (
+from src.apps.shop.products.services.domain.dtos.crud import (
     ServiceCreate,
     ServiceList,
     ServiceUpdate,

@@ -10,11 +10,11 @@ from papilio.api.responses.meta import PagerMeta, SortMeta
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.shop.products.catalogs.app.interfaces.queries import (
-    ICatalogSearchQuery,
+from src.apps.shop.products.catalogs.app.interfaces.reads import (
+    ICatalogSearchService,
 )
 from src.apps.shop.products.catalogs.domain.dtos.search import CatalogSearch
-from src.apps.shop.products.catalogs.domain.enums.records import CatalogSort
+from src.apps.shop.products.catalogs.domain.enums.sort import CatalogSort
 from src.apps.shop.products.catalogs.routers.schemas.records import (
     CatalogOutput,
 )
@@ -33,18 +33,17 @@ router = APIRouter(
 @router.get("")
 async def get_catalogs(
     data: Annotated[CatalogSearch, Query()],
-    query: FromDishka[ICatalogSearchQuery],
+    query: FromDishka[ICatalogSearchService],
 ) -> APIResponse[CatalogOutput, CatalogMeta]:
-    page = await query.search(data)
-    options = await query.get_options(data)
+    result = await query.search(data)
     return APIResponse[CatalogOutput, CatalogMeta](
         success=True,
-        data=CatalogOutput.from_objs(page.items),
+        data=CatalogOutput.from_objs(result.page.items),
         meta=CatalogMeta(
             pager=PagerMeta.from_total(
-                data.page, data.per_page, page.total_items
+                data.page, data.per_page, result.page.total_items
             ),
-            filters=filters(options),
+            filters=filters(result.options),
             sorts=SortMeta.of(CatalogSort),
         ),
     )

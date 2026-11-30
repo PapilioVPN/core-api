@@ -4,7 +4,7 @@ from datetime import datetime
 
 from papilio.schemas.outputs import BaseOutput
 
-from src.apps.shop.products.catalogs.domain.enums.records import CatalogStatus
+from src.apps.shop.products.catalogs.domain.enums.status import CatalogStatus
 from src.apps.shop.products.durations.routers.schemas.records import (
     DurationOutput,
 )

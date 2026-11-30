@@ -6,13 +6,9 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.schemas.results import PagedType
 from papilio.tools.checks import IDChecks
 
-from src.apps.shop.products.durations.domain.dtos.records import (
-    DurationCreate,
-    DurationList,
-)
-from src.apps.shop.products.durations.domain.models.records import (
-    DurationModel,
-)
+from src.apps.shop.products.durations.domain.dtos.create import DurationCreate
+from src.apps.shop.products.durations.domain.dtos.list import DurationList
+from src.apps.shop.products.durations.domain.models.db import DurationModel
 from src.apps.shop.products.durations.infra.pg.repositories.crud import (
     DurationRepository,
 )

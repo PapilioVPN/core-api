@@ -7,9 +7,7 @@ from papilio.schemas.outputs import BaseOutput
 from papilio.types.enums import FilterType
 from pydantic import Field
 
-from src.apps.shop.products.catalogs.domain.results.filters import (
-    CatalogOptions,
-)
+from src.apps.shop.products.catalogs.domain.models.search import CatalogOptions
 
 
 class OptionOutput(BaseOutput):
@@ -21,7 +19,7 @@ class OptionOutput(BaseOutput):
 class FacetOutput(FilterMeta[OptionOutput]):
     key: Literal["service_id", "status", "is_unlimited", "has_expiry"]
     id: int | None = Field(default=None, exclude=True)
-    type: FilterType = FilterType.RADIO
+    type: FilterType = FilterType.CHECKBOX
 
 
 class PriceOutput(BaseOutput):
@@ -54,11 +52,13 @@ def filters(options: CatalogOptions) -> list[FacetOutput | PriceOutput]:
         FacetOutput(
             key="is_unlimited",
             title="نوع حجم",
+            type=FilterType.RADIO,
             options=OptionOutput.from_objs(options.volumes),
         ),
         FacetOutput(
             key="has_expiry",
             title="مدت اعتبار",
+            type=FilterType.RADIO,
             options=OptionOutput.from_objs(options.expiries),
         ),
         PriceOutput(minimum=options.min_price, maximum=options.max_price),

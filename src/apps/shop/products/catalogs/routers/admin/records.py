@@ -11,24 +11,20 @@ from papilio.types.aliases import IdType, ListIdType, PerPageType
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.shop.products.catalogs.app.interfaces.commands import (
-    ICatalogCreateCommand,
-    ICatalogUpdateCommand,
+from src.apps.shop.products.catalogs.app.interfaces.edit import (
+    ICatalogCreateService,
+    ICatalogUpdateService,
 )
-from src.apps.shop.products.catalogs.app.interfaces.queries import (
-    ICatalogFormQuery,
-    ICatalogQuery,
+from src.apps.shop.products.catalogs.app.interfaces.reads import (
+    ICatalogFormService,
+    ICatalogReaderService,
 )
 from src.apps.shop.products.catalogs.app.interfaces.services import (
     ICatalogService,
 )
-from src.apps.shop.products.catalogs.domain.dtos.records import (
-    CatalogCreate,
-    CatalogUpdate,
-)
-from src.apps.shop.products.catalogs.domain.enums.records import (
-    CatalogStatus,
-)
+from src.apps.shop.products.catalogs.domain.dtos.create import CatalogCreate
+from src.apps.shop.products.catalogs.domain.dtos.update import CatalogUpdate
+from src.apps.shop.products.catalogs.domain.enums.status import CatalogStatus
 from src.apps.shop.products.catalogs.routers.schemas.form import (
     CatalogFormOutput,
     ChoicePage,
@@ -54,7 +50,7 @@ router = APIRouter(
 
 @router.post("", status_code=201)
 async def post_catalog(
-    data: CatalogCreate, command: FromDishka[ICatalogCreateCommand]
+    data: CatalogCreate, command: FromDishka[ICatalogCreateService]
 ) -> APIResponse[CatalogOutput, None]:
     catalog = await command.create(data)
     output = CatalogOutput.from_obj(catalog)
@@ -63,7 +59,7 @@ async def post_catalog(
 
 @router.get("/form")
 async def get_catalog_form(
-    query: FromDishka[ICatalogFormQuery], per_page: PerPageType = 20
+    query: FromDishka[ICatalogFormService], per_page: PerPageType = 20
 ) -> APIResponse[CatalogFormOutput, None]:
     form = await query.form(per_page)
     output = CatalogFormOutput(
@@ -78,7 +74,8 @@ async def get_catalog_form(
 
 @router.get("/batch")
 async def get_catalogs_batch(
-    ids: Annotated[ListIdType, Query()], query: FromDishka[ICatalogQuery]
+    ids: Annotated[ListIdType, Query()],
+    query: FromDishka[ICatalogReaderService],
 ) -> APIResponse[CatalogDetailOutput, None]:
     details = await query.get_by_ids(ids)
     return APIResponse[CatalogDetailOutput, None].from_data(
@@ -88,7 +85,7 @@ async def get_catalogs_batch(
 
 @router.get("/{id:int}")
 async def get_catalog(
-    id: IdType, query: FromDishka[ICatalogQuery]
+    id: IdType, query: FromDishka[ICatalogReaderService]
 ) -> APIResponse[CatalogDetailOutput, None]:
     detail = await query.get_by_id(id)
     output = CatalogDetailOutput.from_obj(detail)
@@ -97,7 +94,7 @@ async def get_catalog(
 
 @router.patch("/{id:int}")
 async def patch_catalog(
-    id: IdType, data: CatalogUpdate, command: FromDishka[ICatalogUpdateCommand]
+    id: IdType, data: CatalogUpdate, command: FromDishka[ICatalogUpdateService]
 ) -> APIResponse[CatalogOutput, None]:
     catalog = await command.update(id, data)
     output = CatalogOutput.from_obj(catalog)

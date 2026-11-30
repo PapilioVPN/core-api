@@ -3,7 +3,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index, text
 
-from src.apps.shop.products.volumes.domain.models.records import VolumeModel
+from src.apps.shop.products.volumes.domain.models.db import VolumeModel
 
 
 class VolumeTable(VolumeModel, BaseTable, table=True):

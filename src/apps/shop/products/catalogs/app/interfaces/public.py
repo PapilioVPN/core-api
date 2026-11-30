@@ -7,14 +7,14 @@ from papilio.schemas.results import PagedType
 from src.apps.shop.products.catalogs.domain.dtos.public import (
     ServiceCatalogSearch,
 )
-from src.apps.shop.products.catalogs.domain.results.public import PublicCatalog
+from src.apps.shop.products.catalogs.domain.models.public import PublicCatalog
 
 
-class IPublicCatalogQuery(Protocol):
+class IPublicCatalogReaderService(Protocol):
     async def get_by_id(self, id: int) -> PublicCatalog: ...
 
 
-class IServiceCatalogQuery(Protocol):
+class IServiceCatalogSearchService(Protocol):
     async def search(
         self, service_id: int, data: ServiceCatalogSearch
     ) -> PagedType[PublicCatalog]: ...

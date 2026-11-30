@@ -3,9 +3,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index, text
 
-from src.apps.shop.products.durations.domain.models.records import (
-    DurationModel,
-)
+from src.apps.shop.products.durations.domain.models.db import DurationModel
 
 
 class DurationTable(DurationModel, BaseTable, table=True):

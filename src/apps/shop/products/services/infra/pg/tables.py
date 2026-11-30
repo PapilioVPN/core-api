@@ -3,7 +3,7 @@
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index
 
-from src.apps.shop.products.services.domain.models.records import ServiceModel
+from src.apps.shop.products.services.domain.models.db import ServiceModel
 
 
 class ServiceTable(ServiceModel, BaseTable, table=True):
