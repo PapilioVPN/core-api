@@ -1,12 +1,12 @@
 """Panel search over committed audit operations."""
 
+from src.apps.core.access.audit.app.interfaces.repositories import IAuditReader
 from src.apps.core.access.audit.domain.dtos.search import AuditSearch
 from src.apps.core.access.audit.domain.models.search import AuditSearchResult
-from src.apps.core.access.audit.infra.pg.repositories.search import AuditReader
 
 
 class AuditSearchService:
-    def __init__(self, reader: AuditReader) -> None:
+    def __init__(self, reader: IAuditReader) -> None:
         """Bind reads to the current PostgreSQL request.
 
         Args:

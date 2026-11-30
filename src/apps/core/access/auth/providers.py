@@ -2,6 +2,9 @@
 
 from dishka import Provider, Scope, provide
 
+from src.apps.core.access.auth.app.interfaces.repositories import (
+    ISessionRepository,
+)
 from src.apps.core.access.auth.app.interfaces.services import (
     IAdminIdentityService,
     ISessionService,
@@ -38,7 +41,7 @@ class AuthProvider(Provider):
     password_login = provide(
         PasswordLoginService, provides=IPasswordLoginService
     )
-    session_repo = provide(SessionRepository)
+    session_repo = provide(SessionRepository, provides=ISessionRepository)
     sessions = provide(SessionService, provides=ISessionService)
     revoke = provide(SessionRevokeService, provides=ISessionRevokeService)
     revoke_others = provide(

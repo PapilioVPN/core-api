@@ -3,15 +3,15 @@
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
+from src.apps.core.access.audit.app.interfaces.repositories import (
+    IAuditRepository,
+)
 from src.apps.core.access.audit.domain.models.db import AuditModel
 from src.apps.core.access.audit.domain.models.events import AuditEvent
-from src.apps.core.access.audit.infra.pg.repositories.records import (
-    AuditRepository,
-)
 
 
 class AuditService:
-    def __init__(self, repo: AuditRepository) -> None:
+    def __init__(self, repo: IAuditRepository) -> None:
         """Bind the request's audit repository.
 
         Args:
