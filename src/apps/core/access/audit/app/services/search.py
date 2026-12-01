@@ -19,7 +19,7 @@ class AuditSearchService:
 
         Args:
             reader: Audit history reader.
-            filters: Collection-wide filter reader.
+            filters: Filter reader for the requested audit collection.
 
         Returns:
             None.
@@ -27,11 +27,14 @@ class AuditSearchService:
         self.reader = reader
         self.filters = filters
 
-    async def search(self, data: AuditSearch) -> AuditSearchResult:
-        """List matching history and options for the full audit collection.
+    async def search(
+        self, data: AuditSearch, *, actor_id: int | None = None
+    ) -> AuditSearchResult:
+        """List matching history and its collection's filter options.
 
         Args:
             data: Original validated search input.
+            actor_id: Historical actor identity or None for the global list.
 
         Returns:
             Matching page and collection-wide filter counts and time bounds.
@@ -41,6 +44,7 @@ class AuditSearchService:
             data,
             limit=data.per_page,
             offset=(data.page - 1) * data.per_page,
+            actor_id=actor_id,
         )
-        options = await self.filters.get_options()
+        options = await self.filters.get_options(actor_id=actor_id)
         return AuditSearchResult(page=page, options=options)

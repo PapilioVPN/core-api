@@ -5,6 +5,7 @@ from typing import Annotated
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Depends, Query
 from papilio.api.responses.envelope import APIResponse
+from papilio.types.aliases import IdType
 
 from src.apps.core.access.audit.app.services.search import AuditSearchService
 from src.apps.core.access.audit.domain.dtos.search import AuditSearch
@@ -15,19 +16,37 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 )
 
 router = APIRouter(
-    prefix="/admin/audit",
+    prefix="/admin",
     route_class=DishkaRoute,
     dependencies=[Depends(require_admin("audit"))],
 )
 
 
-@router.get("", response_model=APIResponse[AuditOutput, AuditMeta])
+@router.get("/audit", response_model=APIResponse[AuditOutput, AuditMeta])
 async def get_audit(
     data: Annotated[AuditSearch, Query()],
     query: FromDishka[AuditSearchService],
 ) -> APIResponse[AuditOutput, AuditMeta]:
     """Search operations and return collection-wide filter options."""
     result = await query.search(data)
+    return APIResponse[AuditOutput, AuditMeta](
+        success=True,
+        data=AuditOutput.from_objs(result.page.items),
+        meta=AuditMeta.from_result(data, result),
+    )
+
+
+@router.get(
+    "/users/{actor_id}/audit",
+    response_model=APIResponse[AuditOutput, AuditMeta],
+)
+async def get_actor_audit(
+    actor_id: IdType,
+    data: Annotated[AuditSearch, Query()],
+    query: FromDishka[AuditSearchService],
+) -> APIResponse[AuditOutput, AuditMeta]:
+    """Search one actor's history and return options scoped to that actor."""
+    result = await query.search(data, actor_id=actor_id)
     return APIResponse[AuditOutput, AuditMeta](
         success=True,
         data=AuditOutput.from_objs(result.page.items),

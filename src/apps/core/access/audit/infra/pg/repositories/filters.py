@@ -10,22 +10,37 @@ from src.apps.core.access.audit.infra.pg.tables import AuditTable
 
 
 class AuditFilterReader(PGReader):
-    async def get_options(self) -> AuditOptions:
-        """Return actor and action counts and UTC bounds for audit history."""
-        actor = col(AuditTable.actor_id)
-        stmt = select(actor, func.count()).group_by(actor).order_by(actor)
-        actors = await self.uow.execute(stmt)
+    async def get_options(
+        self, *, actor_id: int | None = None
+    ) -> AuditOptions:
+        """Read action counts and time bounds for one audit collection.
+
+        Args:
+            actor_id: Historical actor identity or None for the global list.
+
+        Returns:
+            Observed action counts and nullable UTC history bounds.
+        """
+        conditions = (
+            [col(AuditTable.actor_id) == actor_id]
+            if actor_id is not None
+            else []
+        )
 
         action = col(AuditTable.action)
-        stmt = select(action, func.count()).group_by(action).order_by(action)
+        stmt = (
+            select(action, func.count())
+            .where(*conditions)
+            .group_by(action)
+            .order_by(action)
+        )
         actions = await self.uow.execute(stmt)
 
         time = col(AuditTable.created_at)
-        stmt = select(func.min(time), func.max(time))
+        stmt = select(func.min(time), func.max(time)).where(*conditions)
         bounds = await self.uow.execute(stmt)
         first, last = bounds.tuples().one()
         return AuditOptions(
-            actors=dict(actors.tuples().all()),
             actions={
                 AuditAction(key): count for key, count in actions.tuples()
             },
