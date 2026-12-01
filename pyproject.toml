@@ -62,14 +62,20 @@ markers = [
 [tool.ruff]
 line-length = 79
 target-version = "py313"
-extend-exclude = ["src/apps/network/nodes/info/infra/grpc/v1/host_pb2*"]
+extend-exclude = [
+    "src/apps/network/nodes/info/infra/grpc/v1/host_pb2*",
+    "src/apps/network/xray/instances/infra/grpc/v1/*_pb2*",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
 
 [tool.pyright]
 include = ["src", "tests"]
-ignore = ["src/apps/network/nodes/info/infra/grpc/v1/host_pb2_grpc.py"]
+ignore = [
+    "src/apps/network/nodes/info/infra/grpc/v1/host_pb2_grpc.py",
+    "src/apps/network/xray/instances/infra/grpc/v1/instances_pb2_grpc.py",
+]
 pythonVersion = "3.13"
 typeCheckingMode = "standard"
 reportUntypedFunctionDecorator = "error"
