@@ -1,20 +1,30 @@
-"""Observed provider state and the local payment shown in the panel."""
+"""Status observations and verification results for NOWPayments."""
 
 from dataclasses import dataclass
+from decimal import Decimal
 
 from ..dtos.confirm import InvoiceConfirmation
-from ..enums.status import PaymentStatus
+from ..enums.verification import VerifyStatus
 from .db import PaymentModel
 
 
 @dataclass(frozen=True, slots=True)
 class StatusResult:
-    status: PaymentStatus = PaymentStatus.UNKNOWN
     provider_status: str | None = None
     evidence: InvoiceConfirmation | None = None
+    pay_amount: Decimal | None = None
+    actually_paid: Decimal | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class CheckResult:
+    status: VerifyStatus
+    provider_status: str | None = None
+    confirmation: InvoiceConfirmation | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class VerifyResult:
     payment: PaymentModel
-    provider_status: str
+    status: VerifyStatus
+    provider_status: str | None = None

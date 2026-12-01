@@ -1,4 +1,4 @@
-"""Show the checked provider status and stored crypto payment."""
+"""Finance panel responses for crypto payments."""
 
 from datetime import datetime
 from decimal import Decimal
@@ -24,6 +24,5 @@ class PaymentOutput(BaseOutput):
     updated_at: datetime
 
 
-class VerifyOutput(BaseOutput):
-    payment: PaymentOutput
-    provider_status: str
+class VerifyAccepted(BaseOutput):
+    payment_id: int

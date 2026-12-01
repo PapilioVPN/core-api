@@ -33,4 +33,8 @@ class INowPaymentsInvoiceService(Protocol):
 
 
 class INowPaymentsVerifyService(Protocol):
-    async def verify(self, id: int, data: VerifyPayment) -> VerifyResult: ...
+    async def verify(self, id: int, reference: str) -> VerifyResult: ...
+
+
+class IVerificationRequestService(Protocol):
+    async def request(self, id: int, data: VerifyPayment) -> PaymentModel: ...

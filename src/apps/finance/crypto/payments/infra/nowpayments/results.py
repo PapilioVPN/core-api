@@ -33,3 +33,5 @@ class PaymentStatusResponse(Notice):
     payment_id: ProviderReference
     price_amount: Annotated[Decimal, Field(gt=0)]
     price_currency: Annotated[str, Field(min_length=1, max_length=12)]
+    pay_amount: Annotated[Decimal, Field(gt=0)] | None = None
+    actually_paid: Annotated[Decimal, Field(ge=0)] | None = None

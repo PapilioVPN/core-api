@@ -95,13 +95,11 @@ class NowPaymentsClient(BaseGateway):
                         observation.price_amount,
                         observation.price_currency,
                     )
-                status = (
-                    PaymentStatus.CONFIRMED
-                    if observation.payment_status == "finished"
-                    else PaymentStatus.PENDING
-                )
                 result = StatusResult(
-                    status, observation.payment_status, evidence
+                    provider_status=observation.payment_status,
+                    evidence=evidence,
+                    pay_amount=observation.pay_amount,
+                    actually_paid=observation.actually_paid,
                 )
         except (RequestError, ValueError):
             pass

@@ -11,6 +11,7 @@ from .app.interfaces.nowpayments import (
     INowPaymentsClient,
     INowPaymentsInvoiceService,
     INowPaymentsVerifyService,
+    IVerificationRequestService,
 )
 from .app.interfaces.plisio import IPlisioClient, IPlisioInvoiceService
 from .app.interfaces.repositories import IPaymentRepository, IVerifyRepository
@@ -29,6 +30,7 @@ from .app.pipelines.plisio import PlisioInvoicePipeline
 from .app.pipelines.verify import VerifyPipeline
 from .app.services.confirm import ConfirmPaymentService
 from .app.services.crud import PaymentService
+from .app.services.verification import VerificationRequestService
 from .app.services.webhook import (
     NowPaymentsWebhookService,
     PlisioWebhookService,
@@ -54,6 +56,9 @@ class PaymentsProvider(Provider):
     verify = provide(VerifyPipeline, scope=Scope.APP)
     payments = provide(PaymentService, provides=IPaymentService)
     confirm = provide(ConfirmPaymentService, provides=IConfirmPaymentService)
+    verification = provide(
+        VerificationRequestService, provides=IVerificationRequestService
+    )
     nowpayments_hook = provide(
         NowPaymentsWebhookService, provides=INowPaymentsWebhookService
     )

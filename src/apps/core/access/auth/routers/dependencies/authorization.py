@@ -17,11 +17,14 @@ from src.apps.core.access.auth.routers.dependencies.identity import (
 
 def require_admin(
     scope: str,
+    *,
+    permission: AdminPermission | None = None,
 ) -> Callable[..., Coroutine[Any, Any, AdminIdentity]]:
-    """Bind the owning group while HTTP methods specify the operation.
+    """Bind the owning group and its operation grant.
 
     Args:
         scope: Explicit capability group, independent of URL spelling.
+        permission: Explicit action grant. Defaults to the HTTP method's grant.
 
     Returns:
         Native injectable dependency; unknown methods require no valid grant.
@@ -40,16 +43,20 @@ def require_admin(
         Returns:
             Authorized administrator identity and current scopes.
         """
-        permission = {
-            "GET": AdminPermission.READ,
-            "HEAD": AdminPermission.READ,
-            "POST": AdminPermission.CREATE,
-            "PUT": AdminPermission.UPDATE,
-            "PATCH": AdminPermission.UPDATE,
-            "DELETE": AdminPermission.DELETE,
-        }.get(request.method, AdminPermission(0))
+        grant = (
+            permission
+            if permission is not None
+            else {
+                "GET": AdminPermission.READ,
+                "HEAD": AdminPermission.READ,
+                "POST": AdminPermission.CREATE,
+                "PUT": AdminPermission.UPDATE,
+                "PATCH": AdminPermission.UPDATE,
+                "DELETE": AdminPermission.DELETE,
+            }.get(request.method, AdminPermission(0))
+        )
         AuthorizationValidator.validate_admin_permission(
-            identity, scope, permission
+            identity, scope, grant
         )
         return identity
 

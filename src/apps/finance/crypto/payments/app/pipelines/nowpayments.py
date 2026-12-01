@@ -1,7 +1,6 @@
 """Issue and verify NOWPayments invoices."""
 
 from dishka import AsyncContainer
-from papilio.errors.exceptions import NotFoundException, ValidationException
 from papilio.infra.db.tools.decorators import transactional
 from papilio.infra.scopes import Inject, request_scoped
 from pydantic import SecretStr
@@ -19,10 +18,10 @@ from src.apps.finance.crypto.payments.domain.dtos.confirm import (
 from src.apps.finance.crypto.payments.domain.dtos.invoice import (
     InvoiceCreate,
 )
-from src.apps.finance.crypto.payments.domain.dtos.nowpayments import (
-    VerifyPayment,
-)
 from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
+from src.apps.finance.crypto.payments.domain.enums.verification import (
+    VerifyStatus,
+)
 from src.apps.finance.crypto.payments.domain.models.db import PaymentModel
 from src.apps.finance.crypto.payments.domain.models.invoice import (
     InvoiceRequest,
@@ -108,51 +107,40 @@ class NowPaymentsVerifyPipeline:
         self.container = container
         self.client = client
 
-    async def verify(self, id: int, data: VerifyPayment) -> VerifyResult:
-        """Check the provider payment selected by a Finance operator.
+    async def verify(self, id: int, reference: str) -> VerifyResult:
+        """Reconcile a queued NOWPayments check with its stored invoice.
 
         Args:
             id: Internal crypto payment identity.
-            data: Validated NOWPayments payment ID from the dashboard.
+            reference: Validated NOWPayments payment ID.
 
         Returns:
-            The current payment and observed provider status.
+            The stored payment and the outcome of the check.
 
         Raises:
-            NotFoundException: The internal or provider payment is absent.
-            ValidationException: The account or evidence is invalid, or the
-                provider status could not be read.
-            ConflictException: The payment cannot accept the confirmation.
+            NotFoundException: The internal payment is absent.
         """
         payment, key = await self._target(id)
-        observation = await self.client.find_status(
-            payment.gateway_id, data.payment_id, key
-        )
-        if observation is None:
-            raise NotFoundException(
-                message="The NOWPayments payment was not found.",
-                message_code="nowpayments_payment_not_found",
-                entity="NOWPaymentsPayment",
-                identifier="payment_id",
-                identifier_value=data.payment_id,
+        result = VerifyResult(payment, VerifyStatus.INELIGIBLE)
+        if payment.status is PaymentStatus.CONFIRMED:
+            status = self._confirmation_status(payment, reference)
+            result = VerifyResult(payment, status)
+        elif key is not None:
+            observation = await self.client.find_status(
+                payment.gateway_id, reference, key
             )
-        provider_status = observation.provider_status
-        if provider_status is None:
-            raise ValidationException(
-                message="The NOWPayments status could not be read.",
-                message_code="nowpayments_status_unavailable",
-                loc=[],
-            )
-        evidence = PaymentValidator.evidence(
-            payment, data.payment_id, observation.evidence
-        )
-        payment = await self._apply(
-            id,
-            evidence
-            if observation.status is PaymentStatus.CONFIRMED
-            else None,
-        )
-        return VerifyResult(payment, provider_status)
+            check = PaymentValidator.check(payment, reference, observation)
+            status = check.status
+            if check.confirmation is not None:
+                payment = await self._confirm(id, check.confirmation)
+                status = self._confirmation_status(payment, reference)
+            result = VerifyResult(payment, status, check.provider_status)
+        elif (
+            payment.status is PaymentStatus.PENDING
+            and payment.invoice_ref is not None
+        ):
+            result = VerifyResult(payment, VerifyStatus.UNAVAILABLE)
+        return result
 
     @request_scoped
     async def _target(
@@ -161,37 +149,44 @@ class NowPaymentsVerifyPipeline:
         *,
         payments: IPaymentService = Inject(),
         credentials: IGatewayCredentialService = Inject(),
-    ) -> tuple[PaymentModel, SecretStr]:
+    ) -> tuple[PaymentModel, SecretStr | None]:
         payment = await payments.get_by_id(id)
-        PaymentValidator.invoice(payment)
-        key = await credentials.api_key(
-            payment.gateway_id, GatewayKind.NOWPAYMENTS
-        )
-        if key is None:
-            raise ValidationException(
-                message="The payment has no usable NOWPayments configuration.",
-                message_code="nowpayments_config_unavailable",
-                loc=["id"],
+        key = None
+        if (
+            payment.status is PaymentStatus.PENDING
+            and payment.invoice_ref is not None
+        ):
+            key = await credentials.api_key(
+                payment.gateway_id, GatewayKind.NOWPAYMENTS
             )
         return payment, key
 
     @request_scoped
-    async def _apply(
+    async def _confirm(
         self,
         id: int,
-        evidence: InvoiceConfirmation | None,
+        evidence: InvoiceConfirmation,
         *,
         confirm: IConfirmPaymentService = Inject(),
         payments: IPaymentService = Inject(),
     ) -> PaymentModel:
-        confirmed = (
-            await confirm.confirm(evidence) if evidence is not None else None
-        )
+        confirmed = await confirm.confirm(evidence)
         payment = (
             confirmed
             if confirmed is not None
             else await payments.get_by_id(id)
         )
-        if evidence is not None:
-            PaymentValidator.confirmed(payment, evidence.payment_ref)
         return payment
+
+    @staticmethod
+    def _confirmation_status(
+        payment: PaymentModel, reference: str
+    ) -> VerifyStatus:
+        status = VerifyStatus.INELIGIBLE
+        if payment.status is PaymentStatus.CONFIRMED:
+            status = (
+                VerifyStatus.CONFIRMED
+                if payment.payment_ref == reference
+                else VerifyStatus.MISMATCH
+            )
+        return status

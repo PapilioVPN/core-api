@@ -1,10 +1,11 @@
 """Validate the selected invoice and its observed provider terms."""
 
-from papilio.errors.exceptions import ConflictException, ValidationException
+from papilio.errors.exceptions import ConflictException
 
-from ...domain.dtos.confirm import InvoiceConfirmation
 from ...domain.enums.status import PaymentStatus
+from ...domain.enums.verification import VerifyStatus
 from ...domain.models.db import PaymentModel
+from ...domain.models.nowpayments import CheckResult, StatusResult
 
 
 class PaymentValidator:
@@ -22,37 +23,36 @@ class PaymentValidator:
             )
 
     @staticmethod
-    def evidence(
+    def check(
         payment: PaymentModel,
         reference: str,
-        evidence: InvoiceConfirmation | None,
-    ) -> InvoiceConfirmation:
-        """Require a match to the selected invoice and exact price."""
-        if (
-            evidence is None
-            or evidence.payment_ref != reference
-            or evidence.gateway_id != payment.gateway_id
-            or evidence.invoice_ref != payment.invoice_ref
-            or evidence.quote_amount != payment.quote_amount
-            or evidence.quote_currency.lower()
-            != payment.quote_currency.lower()
-        ):
-            raise ValidationException(
-                message="The provider payment does not match this invoice.",
-                message_code="nowpayments_payment_mismatch",
-                loc=["payment_id"],
-            )
-        return evidence
-
-    @staticmethod
-    def confirmed(payment: PaymentModel, reference: str) -> None:
-        """Require the verified reference if confirmation was applied."""
-        if (
-            payment.status is not PaymentStatus.CONFIRMED
-            or payment.payment_ref != reference
-        ):
-            raise ConflictException(
-                message="The payment no longer accepts this confirmation.",
-                message_code="crypto_confirmation_conflict",
-                unique_dict={"id": payment.id},
-            )
+        observation: StatusResult | None,
+    ) -> CheckResult:
+        """Check exact invoice terms and whether the full amount was paid."""
+        result = CheckResult(VerifyStatus.NOT_FOUND)
+        if observation is not None:
+            status = observation.provider_status
+            evidence = observation.evidence
+            if status is None:
+                result = CheckResult(VerifyStatus.UNAVAILABLE)
+            elif (
+                evidence is None
+                or evidence.payment_ref != reference
+                or evidence.gateway_id != payment.gateway_id
+                or evidence.invoice_ref != payment.invoice_ref
+                or evidence.quote_amount != payment.quote_amount
+                or evidence.quote_currency.lower()
+                != payment.quote_currency.lower()
+            ):
+                result = CheckResult(VerifyStatus.MISMATCH, status)
+            elif status != "finished":
+                result = CheckResult(VerifyStatus.OBSERVED, status)
+            elif (
+                observation.pay_amount is None
+                or observation.actually_paid is None
+                or observation.actually_paid < observation.pay_amount
+            ):
+                result = CheckResult(VerifyStatus.INCOMPLETE, status)
+            else:
+                result = CheckResult(VerifyStatus.CONFIRMED, status, evidence)
+        return result

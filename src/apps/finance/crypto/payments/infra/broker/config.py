@@ -1,4 +1,4 @@
-"""Broker identities for Plisio checks and committed crypto outcomes."""
+"""Broker identities for crypto payment checks and outcomes."""
 
 from faststream.nats import JStream
 
@@ -21,6 +21,11 @@ class BrokerConfig:
         },
     ]
     confirmed = "papiliovpn.finance.crypto.payment.confirmed.v1"
+    verification_requested = (
+        "papiliovpn.finance.crypto.payment.verification_requested.v1"
+    )
+    verification_durable = "papiliovpn-finance-crypto-nowpayments-verify"
     stream = JStream(
-        "papiliovpn_finance_crypto_payments", subjects=[confirmed]
+        "papiliovpn_finance_crypto_payments",
+        subjects=[confirmed, verification_requested],
     )
