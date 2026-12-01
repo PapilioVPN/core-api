@@ -6,7 +6,6 @@ from papilio.tools.checks import Checks
 from src.apps.finance.card_to_card.settings.domain.dtos.settings import (
     TransferSettingsUpdate,
     TransferSettingsWrite,
-    validate_window,
 )
 from src.apps.finance.card_to_card.settings.domain.enums.keys import (
     SettingsKey,
@@ -20,6 +19,7 @@ from ..interfaces.cache import ITransferSettingsCache
 from ..interfaces.repositories import (
     ITransferSettingsRepository,
 )
+from ..validators.settings import SettingsValidator
 
 
 class TransferSettingsService(Checks[TransferSettingsModel]):
@@ -55,6 +55,7 @@ class TransferSettingsService(Checks[TransferSettingsModel]):
         Returns:
             The saved settings, created on the first save.
         """
+        SettingsValidator.window(data.auto_confirm, data.window_minutes)
         settings = await self.repo.save(
             TransferSettingsModel(
                 key=key,
@@ -88,5 +89,7 @@ class TransferSettingsService(Checks[TransferSettingsModel]):
         settings = await self.repo.save(
             TransferSettingsModel(key=key, **changes)
         )
-        validate_window(settings.auto_confirm, settings.window_minutes)
+        SettingsValidator.window(
+            settings.auto_confirm, settings.window_minutes
+        )
         return settings

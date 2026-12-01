@@ -14,6 +14,7 @@ from ..interfaces.repositories import (
     ICardPaymentFilterReader,
     ICardPaymentRepository,
 )
+from ..validators.search import CardPaymentSearchValidator
 
 
 class CardPaymentSearchService:
@@ -32,6 +33,7 @@ class CardPaymentSearchService:
         Returns:
             Matching payments in descending ID order and unfiltered options.
         """
+        CardPaymentSearchValidator.time_range(data.since, data.until)
         page = await self.repo.list(
             data,
             as_of=utc_now(),

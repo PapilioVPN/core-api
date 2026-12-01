@@ -1,8 +1,7 @@
 """Validate card payment creation and panel filters."""
 
-from typing import Annotated, Self
+from typing import Annotated
 
-from papilio.errors.exceptions import ValidationException
 from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import (
     IdType,
@@ -11,7 +10,7 @@ from papilio.types.aliases import (
     PerPageType,
     RialType,
 )
-from pydantic import AwareDatetime, Field, model_validator
+from pydantic import AwareDatetime, Field
 
 from src.apps.finance.card_to_card.payments.domain.enums.mode import (
     PaymentMode,
@@ -52,18 +51,3 @@ class CardPaymentList(BaseDTO):
     expired: bool | None = None
     since: AwareDatetime | None = None
     until: AwareDatetime | None = None
-
-    @model_validator(mode="after")
-    def check_range(self) -> Self:
-        """Require the exclusive upper bound to follow the lower bound."""
-        if (
-            self.since is not None
-            and self.until is not None
-            and self.until <= self.since
-        ):
-            raise ValidationException(
-                message="Until must be after since",
-                message_code="invalid_card_payment_range",
-                loc=["until"],
-            )
-        return self

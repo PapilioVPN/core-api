@@ -73,6 +73,18 @@ async def test_card_payment_routes(app: FastAPI, client: AsyncClient) -> None:
     assert (await client.get(PAYMENTS)).status_code == 403
     scopes["finance"] = AdminPermission.READ
 
+    invalid = await client.get(
+        PAYMENTS,
+        params={
+            "since": "2026-01-02T00:00:00Z",
+            "until": "2026-01-01T00:00:00Z",
+        },
+    )
+    assert invalid.status_code == 400
+    assert (
+        invalid.json()["error"]["message_code"] == "invalid_card_payment_range"
+    )
+
     response = await client.get(PAYMENTS, params={"per_page": 1})
     assert response.status_code == 200, response.text
     before = {
