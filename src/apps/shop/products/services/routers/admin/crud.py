@@ -19,7 +19,7 @@ from src.apps.shop.products.services.domain.dtos.crud import (
     ServiceList,
     ServiceUpdate,
 )
-from src.apps.shop.products.services.routers.schemas.records import (
+from src.apps.shop.products.services.routers.schemas.outputs import (
     ServiceOutput,
 )
 

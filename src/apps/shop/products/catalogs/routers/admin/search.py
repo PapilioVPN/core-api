@@ -15,7 +15,7 @@ from src.apps.shop.products.catalogs.app.interfaces.reads import (
 )
 from src.apps.shop.products.catalogs.domain.dtos.search import CatalogSearch
 from src.apps.shop.products.catalogs.domain.enums.sort import CatalogSort
-from src.apps.shop.products.catalogs.routers.schemas.records import (
+from src.apps.shop.products.catalogs.routers.schemas.catalogs import (
     CatalogOutput,
 )
 from src.apps.shop.products.catalogs.routers.schemas.search import (

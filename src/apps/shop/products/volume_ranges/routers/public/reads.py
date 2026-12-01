@@ -9,7 +9,7 @@ from papilio.types.aliases import IdType, PageType, PerPageType
 from src.apps.shop.products.volume_ranges.app.interfaces.reads import (
     IPublicRangeReaderService,
 )
-from src.apps.shop.products.volume_ranges.routers.schemas.records import (
+from src.apps.shop.products.volume_ranges.routers.schemas.ranges import (
     RangeOutput,
 )
 

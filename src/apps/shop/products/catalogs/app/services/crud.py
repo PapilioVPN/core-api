@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import IDChecks
 
-from src.apps.shop.products.catalogs.app.decorators.records import forget_cache
+from src.apps.shop.products.catalogs.app.decorators.cache import forget_cache
 from src.apps.shop.products.catalogs.app.interfaces.cache import ICatalogCache
 from src.apps.shop.products.catalogs.app.interfaces.repositories import (
     ICatalogRepository,

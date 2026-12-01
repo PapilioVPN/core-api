@@ -3,13 +3,13 @@
 from papilio.schemas.outputs import BaseOutput, EnumOut
 
 from src.apps.shop.products.catalogs.domain.dtos.price import MIN_PRICE
-from src.apps.shop.products.durations.routers.schemas.records import (
+from src.apps.shop.products.durations.routers.schemas.outputs import (
     DurationOutput,
 )
-from src.apps.shop.products.services.routers.schemas.records import (
+from src.apps.shop.products.services.routers.schemas.outputs import (
     ServiceOutput,
 )
-from src.apps.shop.products.volumes.routers.schemas.records import VolumeOutput
+from src.apps.shop.products.volumes.routers.schemas.outputs import VolumeOutput
 
 
 class ChoicePage[T: BaseOutput](BaseOutput):

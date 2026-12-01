@@ -18,7 +18,7 @@ from src.apps.shop.products.volumes.domain.dtos.volumes import (
     VolumeCreate,
     VolumeList,
 )
-from src.apps.shop.products.volumes.routers.schemas.records import VolumeOutput
+from src.apps.shop.products.volumes.routers.schemas.outputs import VolumeOutput
 
 router = APIRouter(
     prefix="/admin/volumes",

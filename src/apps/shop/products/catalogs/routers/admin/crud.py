@@ -25,21 +25,21 @@ from src.apps.shop.products.catalogs.app.interfaces.services import (
 from src.apps.shop.products.catalogs.domain.dtos.create import CatalogCreate
 from src.apps.shop.products.catalogs.domain.dtos.update import CatalogUpdate
 from src.apps.shop.products.catalogs.domain.enums.status import CatalogStatus
+from src.apps.shop.products.catalogs.routers.schemas.catalogs import (
+    CatalogDetailOutput,
+    CatalogOutput,
+)
 from src.apps.shop.products.catalogs.routers.schemas.form import (
     CatalogFormOutput,
     ChoicePage,
 )
-from src.apps.shop.products.catalogs.routers.schemas.records import (
-    CatalogDetailOutput,
-    CatalogOutput,
-)
-from src.apps.shop.products.durations.routers.schemas.records import (
+from src.apps.shop.products.durations.routers.schemas.outputs import (
     DurationOutput,
 )
-from src.apps.shop.products.services.routers.schemas.records import (
+from src.apps.shop.products.services.routers.schemas.outputs import (
     ServiceOutput,
 )
-from src.apps.shop.products.volumes.routers.schemas.records import VolumeOutput
+from src.apps.shop.products.volumes.routers.schemas.outputs import VolumeOutput
 
 router = APIRouter(
     prefix="/admin/catalogs",

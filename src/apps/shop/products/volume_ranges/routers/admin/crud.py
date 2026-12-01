@@ -22,7 +22,7 @@ from src.apps.shop.products.volume_ranges.domain.dtos.ranges import (
     RangeList,
     RangeWrite,
 )
-from src.apps.shop.products.volume_ranges.routers.schemas.records import (
+from src.apps.shop.products.volume_ranges.routers.schemas.ranges import (
     AdminRangeOutput,
 )
 
