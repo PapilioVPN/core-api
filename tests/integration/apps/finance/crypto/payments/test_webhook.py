@@ -1,4 +1,4 @@
-"""Confirm a signed NOWPayments invoice through its real HTTP entrypoint."""
+"""Confirm signed invoices through the actual provider callback routes."""
 
 from asyncio import gather
 from collections.abc import AsyncIterator
@@ -39,35 +39,36 @@ from src.apps.finance.crypto.payments.infra.broker.config import BrokerConfig
 from src.bootstrap.outbox import pending
 
 pytestmark = pytest.mark.integration
-_KIND = GatewayKind.NOWPAYMENTS
 
 
 @pytest.fixture
-async def ipn_secret(
-    app: FastAPI, gateway_ids: dict[GatewayKind, int]
+async def webhook_key(
+    app: FastAPI, gateway_ids: dict[GatewayKind, int], kind: GatewayKind
 ) -> AsyncIterator[SecretStr]:
     """Reuse the test account's credentials or create them for this test."""
     container = cast(AsyncContainer, app.state.dishka_container)
     async with container() as scope:
         configs = await scope.get(IConfigService)
         codec = await scope.get(IGatewayConfigCodec)
-        current = await configs.find(_KIND)
+        current = await configs.find(kind)
         created = current is None
         if created:
-            settings = GatewayConfig.model_validate(
-                {
-                    "api_key": "fixture-nowpayments-key",
-                    "ipn_secret": "fixture-nowpayments-ipn",
-                }
-            )
+            data = {"api_key": "fixture-provider-api-key"}
+            if kind is GatewayKind.NOWPAYMENTS:
+                data["ipn_secret"] = "fixture-nowpayments-ipn"
+            settings = GatewayConfig.model_validate(data)
             config = codec.seal(settings)
             assert config is not None
             async with transaction():
                 current = await configs.create(
-                    ConfigModel(key=_KIND, config=config)
+                    ConfigModel(key=kind, config=config)
                 )
         assert current is not None
-        secret = codec.open_webhook(current.config)
+        secret = (
+            codec.open_webhook(current.config)
+            if kind is GatewayKind.NOWPAYMENTS
+            else codec.open(current.config)
+        )
         assert secret is not None
     try:
         yield secret
@@ -78,7 +79,7 @@ async def ipn_secret(
                 async with transaction():
                     await uow.execute(
                         delete(CryptoConfigTable).where(
-                            col(CryptoConfigTable.key) == _KIND
+                            col(CryptoConfigTable.key) == kind
                         )
                     )
 
@@ -96,15 +97,17 @@ async def post_notice(
     return result
 
 
+@pytest.mark.parametrize("kind", [GatewayKind.NOWPAYMENTS])
 async def test_confirm_signed_invoice_once(
     app: FastAPI,
     client: AsyncClient,
     gateway_ids: dict[GatewayKind, int],
-    ipn_secret: SecretStr,
+    webhook_key: SecretStr,
+    kind: GatewayKind,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     container = cast(AsyncContainer, app.state.dishka_container)
-    gateway_id = gateway_ids[_KIND]
+    gateway_id = gateway_ids[kind]
     hook = f"/hooks/crypto/nowpayments/{gateway_id}"
     quote = Decimal("12.34567890123456789")
     invoice_ref = uuid4().hex
@@ -141,12 +144,12 @@ async def test_confirm_signed_invoice_once(
     assert (await client.post(hook, content=b"x" * 16_385)).status_code == 413
 
     mismatch = await post_notice(
-        client, hook, ipn_secret, payload | {"price_amount": "12.34"}
+        client, hook, webhook_key, payload | {"price_amount": "12.34"}
     )
     partial = await post_notice(
         client,
         hook,
-        ipn_secret,
+        webhook_key,
         payload | {"payment_status": "partially_paid"},
     )
     assert mismatch.status_code == partial.status_code == 200
@@ -158,7 +161,7 @@ async def test_confirm_signed_invoice_once(
             AsyncMock(side_effect=RuntimeError("fixture outbox failure")),
         )
         with pytest.raises(RuntimeError, match="fixture outbox failure"):
-            await post_notice(client, hook, ipn_secret, payload)
+            await post_notice(client, hook, webhook_key, payload)
 
     async with container() as scope:
         payments = await scope.get(IPaymentService)
@@ -167,8 +170,8 @@ async def test_confirm_signed_invoice_once(
         assert stored.confirmed_at is None
 
     accepted = await gather(
-        post_notice(client, hook, ipn_secret, payload),
-        post_notice(client, hook, ipn_secret, payload),
+        post_notice(client, hook, webhook_key, payload),
+        post_notice(client, hook, webhook_key, payload),
     )
     assert [response.status_code for response in accepted] == [200, 200]
 
@@ -185,6 +188,96 @@ async def test_confirm_signed_invoice_once(
                 pending.c.queue == BrokerConfig.confirmed
             )
         )
-        assert [loads(event)["event"] for event in events.scalars()] == [
-            {"payment_id": issued.id}
-        ]
+        payloads = [loads(event)["event"] for event in events.scalars()]
+        assert payloads.count({"payment_id": issued.id}) == 1
+
+
+def plisio_notice(payload: dict[str, str], key: SecretStr) -> dict[str, str]:
+    signed = dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
+    signature = digest(key.get_secret_value().encode(), signed, "sha1").hex()
+    return {**payload, "verify_hash": signature}
+
+
+@pytest.mark.parametrize("kind", [GatewayKind.PLISIO])
+@pytest.mark.parametrize("switched", [False, True])
+async def test_confirm_plisio_invoice(
+    app: FastAPI,
+    client: AsyncClient,
+    gateway_ids: dict[GatewayKind, int],
+    webhook_key: SecretStr,
+    kind: GatewayKind,
+    switched: bool,
+) -> None:
+    container = cast(AsyncContainer, app.state.dishka_container)
+    gateway_id = gateway_ids[kind]
+    hook = f"/hooks/crypto/plisio/{gateway_id}"
+    invoice_ref = uuid4().hex
+    payment_ref = uuid4().hex if switched else invoice_ref
+    quote = Decimal("12.34567890123456789")
+
+    async with container() as scope:
+        payments = await scope.get(IPaymentService)
+        payment = await payments.create(
+            gateway_id=gateway_id,
+            amount=1_000_000,
+            quote_amount=quote,
+            quote_currency="USD",
+            description="Issued invoice",
+        )
+        issued = await payments.save_invoice(
+            payment.id,
+            InvoiceResult(
+                PaymentStatus.PENDING,
+                invoice_ref,
+                "https://example.invalid/invoice",
+            ),
+        )
+
+    payload = {
+        "txn_id": payment_ref,
+        "ipn_type": "invoice",
+        "status": "completed",
+        "source_amount": str(quote),
+        "source_currency": "USD",
+    }
+    if switched:
+        payload["switch_id"] = invoice_ref
+
+    signed = plisio_notice(payload, webhook_key)
+    denied = await client.post(hook, json={**signed, "verify_hash": "bad"})
+    assert denied.status_code == 401, denied.text
+
+    mismatch = plisio_notice(
+        {**payload, "source_currency": "EUR"}, webhook_key
+    )
+    duplicate = plisio_notice(
+        {**payload, "status": "cancelled duplicate"}, webhook_key
+    )
+    assert (await client.post(hook, json=mismatch)).status_code == 200
+    assert (await client.post(hook, json=duplicate)).status_code == 200
+    async with container() as scope:
+        payments = await scope.get(IPaymentService)
+        waiting = await payments.get_by_id(issued.id)
+        assert waiting.status is PaymentStatus.PENDING
+
+    accepted = await gather(
+        client.post(hook, json=signed),
+        client.post(hook, json=signed),
+    )
+    assert [response.status_code for response in accepted] == [200, 200]
+
+    async with container() as scope:
+        payments = await scope.get(IPaymentService)
+        stored = await payments.get_by_id(issued.id)
+        assert stored.status is PaymentStatus.CONFIRMED
+        assert stored.invoice_ref == invoice_ref
+        assert stored.payment_ref == payment_ref
+        assert stored.confirmed_at is not None
+        uow = await scope.get(PGUnitOfWork)
+        events = await uow.execute(
+            select(pending.c.payload).where(
+                pending.c.queue == BrokerConfig.confirmed
+            )
+        )
+        payloads = [loads(event)["event"] for event in events.scalars()]
+        assert payloads.count({"payment_id": issued.id}) == 1

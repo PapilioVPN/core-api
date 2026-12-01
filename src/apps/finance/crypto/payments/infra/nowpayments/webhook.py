@@ -3,7 +3,6 @@
 from decimal import Decimal
 from hmac import compare_digest, digest
 from json import loads
-from math import isfinite
 
 import orjson
 from papilio.errors.exceptions import (
@@ -13,6 +12,7 @@ from papilio.errors.exceptions import (
 from pydantic import SecretStr
 
 from ...domain.dtos.confirm import InvoiceConfirmation
+from ..signed_json import SignedJSON
 from .results import FinishedNotice, Notice
 
 
@@ -84,25 +84,8 @@ class NowPaymentsWebhookCodec:
         """Sort keys and encode values using the provider's JSON form."""
         canonical = None
         try:
-            payload = loads(
-                body,
-                parse_float=NowPaymentsWebhookCodec._number,
-                parse_constant=NowPaymentsWebhookCodec._number,
-            )
+            payload = SignedJSON.load(body)
             canonical = orjson.dumps(payload, option=orjson.OPT_SORT_KEYS)
         except (ValueError, TypeError, RecursionError):
             pass
         return canonical
-
-    @staticmethod
-    def _number(raw: str) -> orjson.Fragment:
-        """Preserve the JavaScript spelling for integral and small decimals."""
-        value = float(raw)
-        if not isfinite(value):
-            raise ValueError("Nonfinite JSON number")
-        encoded = orjson.dumps(value).removesuffix(b".0")
-        if value == 0:
-            encoded = b"0"
-        elif b"e" in encoded and 1e-6 <= abs(value) < 1e21:
-            encoded = format(Decimal(encoded.decode()), "f").encode()
-        return orjson.Fragment(encoded)

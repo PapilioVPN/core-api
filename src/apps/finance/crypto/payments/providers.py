@@ -17,16 +17,22 @@ from .app.interfaces.services import IPaymentService
 from .app.interfaces.webhook import (
     INowPaymentsWebhookCodec,
     INowPaymentsWebhookService,
+    IPlisioWebhookCodec,
+    IPlisioWebhookService,
 )
 from .app.pipelines.nowpayments import NowPaymentsInvoicePipeline
 from .app.pipelines.plisio import PlisioInvoicePipeline
 from .app.services.confirm import ConfirmPaymentService
 from .app.services.crud import PaymentService
-from .app.services.webhook import NowPaymentsWebhookService
+from .app.services.webhook import (
+    NowPaymentsWebhookService,
+    PlisioWebhookService,
+)
 from .infra.nowpayments.client import NowPaymentsClient
 from .infra.nowpayments.webhook import NowPaymentsWebhookCodec
 from .infra.pg.repositories.crud import PaymentRepository
 from .infra.plisio.client import PlisioClient
+from .infra.plisio.webhook import PlisioWebhookCodec
 
 
 class _CredentialFilter(Filter):
@@ -40,13 +46,18 @@ class PaymentsProvider(Provider):
     repo = provide(PaymentRepository, provides=IPaymentRepository)
     payments = provide(PaymentService, provides=IPaymentService)
     confirm = provide(ConfirmPaymentService, provides=IConfirmPaymentService)
-    webhook = provide(
+    nowpayments_hook = provide(
         NowPaymentsWebhookService, provides=INowPaymentsWebhookService
     )
-    codec = provide(
+    nowpayments_codec = provide(
         NowPaymentsWebhookCodec,
         provides=INowPaymentsWebhookCodec,
         scope=Scope.APP,
+    )
+
+    plisio_hook = provide(PlisioWebhookService, provides=IPlisioWebhookService)
+    plisio_codec = provide(
+        PlisioWebhookCodec, provides=IPlisioWebhookCodec, scope=Scope.APP
     )
 
     nowpayments_client = provide(
