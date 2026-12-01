@@ -46,3 +46,23 @@ class GatewayCredentialService:
         key = self.codec.open(config.config) if config is not None else None
         api_key = CredentialValidator.key(key)
         return api_key
+
+    async def webhook(
+        self, gateway_id: int, kind: GatewayKind
+    ) -> SecretStr | None:
+        """Resolve the signing secret for the addressed provider account.
+
+        Args:
+            gateway_id: Account identity from the callback path.
+            kind: Expected provider for that path.
+
+        Returns:
+            The existing signing secret, or None if unavailable.
+        """
+        gateway = await self.gateways.find_by_id(gateway_id)
+        secret = None
+        if gateway is not None and gateway.kind is kind:
+            config = await self.configs.find(kind)
+            if config is not None:
+                secret = self.codec.open_webhook(config.config)
+        return secret

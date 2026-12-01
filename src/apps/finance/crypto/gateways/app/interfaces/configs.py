@@ -14,9 +14,17 @@ class IGatewayConfigCodec(Protocol):
 
     def open(self, config: dict[str, JsonValue]) -> SecretStr | None: ...
 
+    def open_webhook(
+        self, config: dict[str, JsonValue]
+    ) -> SecretStr | None: ...
+
 
 class IGatewayCredentialService(Protocol):
     async def get(self, gateway_id: int, kind: GatewayKind) -> SecretStr: ...
+
+    async def webhook(
+        self, gateway_id: int, kind: GatewayKind
+    ) -> SecretStr | None: ...
 
 
 class IConfigService(Protocol):

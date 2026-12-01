@@ -44,15 +44,26 @@ class GatewayConfigCodec:
         Returns:
             The API key or None when the ciphertext is missing or unreadable.
         """
-        api_key = None
+        api_key = self._open(config, "api_key")
+        return api_key
+
+    def open_webhook(self, config: dict[str, JsonValue]) -> SecretStr | None:
+        """Recover the signing secret from the stored provider settings."""
+        secret = self._open(config, "ipn_secret")
+        return secret
+
+    def _open(
+        self, config: dict[str, JsonValue], field: str
+    ) -> SecretStr | None:
+        secret = None
         if self.key is not None:
             try:
                 token = _CIPHERTEXT.validate_python(
-                    config.get("api_key"), strict=True
+                    config.get(field), strict=True
                 )
                 value = decrypt(token, self.key)
                 if value:
-                    api_key = SecretStr(value)
+                    secret = SecretStr(value)
             except ValueError:
                 pass
-        return api_key
+        return secret
