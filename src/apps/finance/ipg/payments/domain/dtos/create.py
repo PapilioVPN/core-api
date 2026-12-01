@@ -4,14 +4,11 @@ from typing import Annotated
 
 from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import RialType
-from pydantic import AnyUrl, Field, StringConstraints, UrlConstraints
+from pydantic import Field
 
 from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
 
-type Description = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
-]
-type CallbackURL = Annotated[AnyUrl, UrlConstraints(allowed_schemes=["https"])]
+from .types import CallbackURL, Description
 
 
 class PaymentCreate(BaseDTO):

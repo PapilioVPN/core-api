@@ -1,14 +1,9 @@
 """Validate the options accepted by Variza's payment-link API."""
 
-from typing import Annotated, Literal
-
 from papilio.schemas.inputs import BaseDTO
-from pydantic import Field, SecretStr, StringConstraints
+from pydantic import Field, SecretStr
 
-type CardSelection = Annotated[
-    str, StringConstraints(pattern=r"^(?:[0-9]{4}|random|variza)$")
-]
-type LinkExpiry = Literal["30m", "1h", "2h", "6h", "1d", "3d", "1w", "never"]
+from .types import CardSelection, LinkExpiry
 
 
 class VarizaLinkConfig(BaseDTO):

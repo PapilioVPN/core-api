@@ -39,7 +39,7 @@ async def test_manage_ipg_gateways(
         "kind": "zarinpal",
         "title": "Fixture IPG primary %",
         "icon_url": "https://example.invalid/ipg.png",
-        "config": {"merchant_id": secret},
+        "config": {"merchant_id": secret, "unknown_option": "ignored"},
     }
     assert (await client.post(GATEWAYS, json=data)).status_code == 403
     grants["finance"] |= AdminPermission.CREATE
