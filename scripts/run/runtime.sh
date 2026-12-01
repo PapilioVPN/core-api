@@ -9,8 +9,10 @@ read -r CORE_IMAGE < "$CORE_STATE/image-name"
 export CORE_IMAGE
 compose=(docker compose --project-name "${CORE_PROJECT:-papiliovpn-core}" --file deploy/compose.yml)
 profile=()
+services=(api)
 if [[ ${CORE_JOBS:-0} == 1 ]]; then
     profile=(--profile jobs)
+    services+=(nats)
 fi
 
 case "${1:-up}" in
@@ -20,7 +22,11 @@ case "${1:-up}" in
         step 'Apply database migrations'
         "${compose[@]}" run --rm --no-deps api alembic upgrade head
         step 'Start Core API'
-        "${compose[@]}" "${profile[@]}" up --detach --wait --wait-timeout 120
+        "${compose[@]}" "${profile[@]}" up --detach --wait --wait-timeout 120 "${services[@]}"
+        if [[ ${CORE_JOBS:-0} == 1 ]]; then
+            step 'Start background jobs'
+            "${compose[@]}" "${profile[@]}" up --detach --no-deps scheduler beat events outbox
+        fi
         address=$("${compose[@]}" port api 8000)
         success "API available on http://$address"
         ;;
