@@ -69,6 +69,7 @@ class PlisioInvoicePipeline:
             payment.quote_currency,
             payment.description,
             key,
+            str(data.callback_url),
         )
         return request
 

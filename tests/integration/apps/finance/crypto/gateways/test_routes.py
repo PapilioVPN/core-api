@@ -34,7 +34,6 @@ from src.apps.finance.crypto.payments.app.interfaces.services import (
 )
 from src.apps.finance.crypto.payments.domain.dtos.invoice import (
     InvoiceCreate,
-    NowPaymentsInvoiceCreate,
 )
 from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
 from src.apps.finance.crypto.payments.domain.models.invoice import (
@@ -190,6 +189,9 @@ async def check_invoices(
             id = int(body["order_id"])
         else:
             assert request.url.params["api_key"] == "plisio-test-key"
+            assert (
+                request.url.params["callback_url"] == f"{plisio_url}?json=true"
+            )
             id = int(request.url.params["order_number"])
 
         async with container() as scope:
@@ -224,11 +226,14 @@ async def check_invoices(
     callback_url = HttpUrl(
         f"https://example.invalid/hooks/crypto/nowpayments/{nowpayments_id}"
     )
-    terms = NowPaymentsInvoiceCreate(
+    terms = InvoiceCreate(
         nowpayments_id, 10_000, quote, "USD", "Invoice test", callback_url
     )
+    plisio_url = HttpUrl(
+        f"https://example.invalid/hooks/crypto/plisio/{plisio_id}"
+    )
     plisio_terms = InvoiceCreate(
-        plisio_id, 10_000, quote, "USD", "Invoice test"
+        plisio_id, 10_000, quote, "USD", "Invoice test", plisio_url
     )
     async with AsyncClient(transport=MockTransport(respond)) as http:
         with (
@@ -237,16 +242,7 @@ async def check_invoices(
         ):
             patch.setattr(connection, "client", http)
             with pytest.raises(ValidationException):
-                await nowpayments.create(
-                    NowPaymentsInvoiceCreate(
-                        plisio_id,
-                        10_000,
-                        quote,
-                        "USD",
-                        "Invoice test",
-                        callback_url,
-                    )
-                )
+                await nowpayments.create(plisio_terms)
             assert calls == []
 
             first = await nowpayments.create(terms)

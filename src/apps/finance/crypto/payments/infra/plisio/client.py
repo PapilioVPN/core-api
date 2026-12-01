@@ -1,6 +1,6 @@
 """Create invoices over the Plisio hosted invoice API."""
 
-from httpx import RequestError, codes
+from httpx import URL, RequestError, codes
 from papilio.infra.http.gateway import BaseGateway
 from pydantic import ValidationError
 
@@ -25,6 +25,7 @@ class PlisioClient(BaseGateway):
 
     async def create(self, request: InvoiceRequest) -> InvoiceResult:
         """Send exact quote terms and classify the observed invoice outcome."""
+        callback = URL(request.callback_url).copy_set_param("json", "true")
         result = InvoiceResult(PaymentStatus.UNKNOWN)
         try:
             response = await self.get(
@@ -34,6 +35,7 @@ class PlisioClient(BaseGateway):
                     "source_currency": request.quote_currency.upper(),
                     "order_number": str(request.payment_id),
                     "order_name": request.description,
+                    "callback_url": str(callback),
                     "api_key": request.api_key.get_secret_value(),
                 },
             )

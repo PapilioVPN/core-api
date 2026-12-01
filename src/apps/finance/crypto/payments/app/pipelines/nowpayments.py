@@ -12,12 +12,12 @@ from src.apps.finance.crypto.payments.app.interfaces.services import (
     IPaymentService,
 )
 from src.apps.finance.crypto.payments.domain.dtos.invoice import (
-    NowPaymentsInvoiceCreate,
+    InvoiceCreate,
 )
 from src.apps.finance.crypto.payments.domain.models.db import PaymentModel
 from src.apps.finance.crypto.payments.domain.models.invoice import (
+    InvoiceRequest,
     InvoiceResult,
-    NowPaymentsInvoiceRequest,
 )
 
 from ..interfaces.nowpayments import INowPaymentsClient
@@ -30,7 +30,7 @@ class NowPaymentsInvoicePipeline:
         self.container = container
         self.client = client
 
-    async def create(self, data: NowPaymentsInvoiceCreate) -> PaymentModel:
+    async def create(self, data: InvoiceCreate) -> PaymentModel:
         """Create a payment and store the result of one NOWPayments request.
 
         Args:
@@ -52,11 +52,11 @@ class NowPaymentsInvoicePipeline:
     @transactional
     async def _prepare(
         self,
-        data: NowPaymentsInvoiceCreate,
+        data: InvoiceCreate,
         *,
         credentials: IGatewayCredentialService = Inject(),
         payments: IPaymentService = Inject(),
-    ) -> NowPaymentsInvoiceRequest:
+    ) -> InvoiceRequest:
         key = await credentials.get(data.gateway_id, GatewayKind.NOWPAYMENTS)
         payment = await payments.create(
             gateway_id=data.gateway_id,
@@ -65,7 +65,7 @@ class NowPaymentsInvoicePipeline:
             quote_currency=data.quote_currency,
             description=data.description,
         )
-        request = NowPaymentsInvoiceRequest(
+        request = InvoiceRequest(
             payment.id,
             payment.quote_amount,
             payment.quote_currency,

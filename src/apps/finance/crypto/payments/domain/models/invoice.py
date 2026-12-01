@@ -16,10 +16,6 @@ class InvoiceRequest:
     quote_currency: str
     description: str
     api_key: SecretStr
-
-
-@dataclass(frozen=True, slots=True)
-class NowPaymentsInvoiceRequest(InvoiceRequest):
     callback_url: str
 
 
