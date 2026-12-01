@@ -1,5 +1,6 @@
 """Storage contracts consumed by the gateway services."""
 
+from collections.abc import Sequence
 from typing import Protocol
 
 from papilio.schemas.results import PagedType
@@ -36,6 +37,10 @@ class IConfigRepository(Protocol):
     async def create(self, data: ConfigModel) -> ConfigModel: ...
 
     async def find(self, gateway_id: int) -> ConfigModel | None: ...
+
+    async def find_many(
+        self, gateway_ids: set[int]
+    ) -> Sequence[ConfigModel]: ...
 
     async def find_by_kind(self, kind: GatewayKind) -> ConfigModel | None: ...
 

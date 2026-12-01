@@ -13,7 +13,6 @@ from pydantic import SecretStr
 from src.apps.finance.crypto.gateways.app.interfaces.configs import (
     IGatewayCredentialService,
 )
-from src.apps.finance.crypto.gateways.domain.enums.kind import GatewayKind
 
 from ...domain.dtos.confirm import InvoiceConfirmation
 from ...domain.dtos.verify import VerifyPolicy, VerifyWork
@@ -57,34 +56,32 @@ class VerifyPipeline:
         Returns:
             Provider observations and newly confirmed payment records.
         """
-        targets, key = await self._targets(work)
-        if key is None:
-            outcomes = [InvoiceStatusResult(PaymentStatus.UNKNOWN)] * len(
-                targets
+        targets, keys = await self._targets(work)
+        checked = await gather(
+            *(
+                self._check(target, keys.get(target.gateway_id))
+                for target in targets
             )
-        else:
-            outcomes = await gather(
-                *(
-                    self.client.check(
-                        InvoiceStatusRequest(
-                            target.id,
-                            target.gateway_id,
-                            target.invoice_ref,
-                            key,
-                        )
-                    )
-                    for target in targets
-                )
-            )
-        checked = tuple(
-            VerifyItem(target.id, outcome)
-            for target, outcome in zip(targets, outcomes, strict=True)
         )
         evidence = tuple(
-            item.evidence for item in outcomes if item.evidence is not None
+            item.result.evidence
+            for item in checked
+            if item.result.evidence is not None
         )
         confirmed = await self._confirm(evidence) if evidence else ()
-        return VerifyBatch(checked, confirmed)
+        return VerifyBatch(tuple(checked), confirmed)
+
+    async def _check(
+        self, target: VerifyTarget, key: SecretStr | None
+    ) -> VerifyItem:
+        result = InvoiceStatusResult(PaymentStatus.UNKNOWN)
+        if key is not None:
+            result = await self.client.check(
+                InvoiceStatusRequest(
+                    target.id, target.gateway_id, target.invoice_ref, key
+                )
+            )
+        return VerifyItem(target.id, result)
 
     @request_scoped
     @transactional
@@ -107,17 +104,12 @@ class VerifyPipeline:
         *,
         repo: IVerifyRepository = Inject(),
         credentials: IGatewayCredentialService = Inject(),
-    ) -> tuple[tuple[VerifyTarget, ...], SecretStr | None]:
+    ) -> tuple[tuple[VerifyTarget, ...], dict[int, SecretStr]]:
         targets = await repo.selected(work.ids)
-        # One gateway of each kind owns the selected invoices.
-        key = (
-            await credentials.api_key(
-                targets[0].gateway_id, GatewayKind.PLISIO
-            )
-            if targets
-            else None
+        keys = await credentials.api_keys(
+            {target.gateway_id for target in targets}
         )
-        return targets, key
+        return targets, keys
 
     @request_scoped
     async def _confirm(

@@ -50,6 +50,23 @@ class GatewayCredentialService:
         key = self.codec.open(config.config) if config is not None else None
         return key
 
+    async def api_keys(self, gateway_ids: set[int]) -> dict[int, SecretStr]:
+        """Resolve existing API keys by their issuing account.
+
+        Args:
+            gateway_ids: Distinct account IDs in the selected payment group.
+
+        Returns:
+            Usable API keys indexed by account ID.
+        """
+        configs = await self.configs.find_many(gateway_ids)
+        keys = {
+            config.gateway_id: key
+            for config in configs
+            if (key := self.codec.open(config.config)) is not None
+        }
+        return keys
+
     async def webhook(
         self, gateway_id: int, kind: GatewayKind
     ) -> SecretStr | None:
