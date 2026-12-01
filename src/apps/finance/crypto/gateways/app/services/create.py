@@ -11,6 +11,7 @@ from src.apps.finance.crypto.gateways.domain.models.db import (
 
 from ..interfaces.configs import IConfigService, IGatewayConfigCodec
 from ..interfaces.services import IGatewayService
+from ..validators.gateways import GatewayValidator
 
 
 class CreateGatewayService:
@@ -37,6 +38,12 @@ class CreateGatewayService:
         Raises:
             ValidationException: Credential encryption is unavailable.
         """
+        GatewayValidator.limits(data.min_amount, data.max_amount)
+        GatewayValidator.ipn_secret(
+            data.kind,
+            supplied=data.config.ipn_secret is not None,
+            loc=["config", "ipn_secret"],
+        )
         config = self.codec.seal(data.config)
         if config is None:
             raise ValidationException(

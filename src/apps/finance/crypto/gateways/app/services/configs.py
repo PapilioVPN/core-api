@@ -5,10 +5,7 @@ from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import Checks
 from pydantic import JsonValue
 
-from src.apps.finance.crypto.gateways.domain.dtos.crud import (
-    GatewayConfig,
-    check_config,
-)
+from src.apps.finance.crypto.gateways.domain.dtos.crud import GatewayConfig
 from src.apps.finance.crypto.gateways.domain.enums.kind import GatewayKind
 from src.apps.finance.crypto.gateways.domain.models.db import (
     ConfigModel,
@@ -23,6 +20,7 @@ from ..interfaces.configs import (
 )
 from ..interfaces.repositories import IConfigRepository
 from ..interfaces.services import IGatewayService
+from ..validators.gateways import GatewayValidator
 
 
 class ConfigService(Checks[ConfigModel]):
@@ -111,7 +109,11 @@ class ReplaceGatewayConfigService:
             NotFoundException: The gateway does not exist.
         """
         gateway = await self.gateways.get_by_id(id)
-        check_config(gateway.kind, data, loc=["ipn_secret"])
+        GatewayValidator.ipn_secret(
+            gateway.kind,
+            supplied=data.ipn_secret is not None,
+            loc=["ipn_secret"],
+        )
         config = self.codec.seal(data)
         if config is None:
             raise ValidationException(

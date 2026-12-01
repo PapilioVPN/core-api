@@ -9,12 +9,12 @@ from papilio.types.constants import INT64_MAX
 from src.apps.finance.crypto.gateways.domain.dtos.crud import (
     GatewayList,
     GatewayUpdate,
-    check_limits,
 )
 from src.apps.finance.crypto.gateways.domain.enums.kind import GatewayKind
 from src.apps.finance.crypto.gateways.domain.models.db import GatewayModel
 
 from ..interfaces.repositories import IGatewayRepository
+from ..validators.gateways import GatewayValidator
 
 
 class GatewayService(IDChecks[GatewayModel]):
@@ -100,5 +100,5 @@ class GatewayService(IDChecks[GatewayModel]):
         changes = self._check_not_empty_dict(data.to_row())
         gateway = await self.repo.update_by_id(id, changes)
         gateway = self._check_for_id_existence(id, gateway)
-        check_limits(gateway.min_amount, gateway.max_amount)
+        GatewayValidator.limits(gateway.min_amount, gateway.max_amount)
         return gateway

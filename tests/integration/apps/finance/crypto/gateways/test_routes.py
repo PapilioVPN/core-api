@@ -40,7 +40,11 @@ async def test_manage_crypto_gateways(
         "icon_url": "https://example.invalid/crypto.png",
         "min_amount": 10_000,
         "max_amount": 100_000,
-        "config": {"api_key": secret, "ipn_secret": ipn},
+        "config": {
+            "api_key": secret,
+            "ipn_secret": ipn,
+            "unknown_option": "ignored",
+        },
     }
     assert (await client.post(GATEWAYS, json=data)).status_code == 403
     grants["finance"] |= AdminPermission.CREATE
@@ -127,3 +131,4 @@ async def test_manage_crypto_gateways(
         == replacement["api_key"]
     )
     assert decrypt(stored["ipn_secret"], pg.crypto.encryption_key) == ipn
+    assert "unknown_option" not in stored
