@@ -1,4 +1,4 @@
-"""A catalog page and filter choices over matching titles."""
+"""A catalog page and collection-wide filter options."""
 
 from dataclasses import dataclass
 

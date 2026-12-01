@@ -1,4 +1,4 @@
-"""Catalog search and current text-scoped filter metadata."""
+"""Catalog search and filter metadata for the full collection."""
 
 from typing import Annotated
 

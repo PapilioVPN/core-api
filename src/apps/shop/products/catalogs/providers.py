@@ -17,6 +17,7 @@ from src.apps.shop.products.catalogs.app.interfaces.reads import (
     ICatalogSearchService,
 )
 from src.apps.shop.products.catalogs.app.interfaces.repositories import (
+    ICatalogFilterReader,
     ICatalogReader,
     ICatalogRepository,
     ICatalogSearchReader,
@@ -53,6 +54,9 @@ from src.apps.shop.products.catalogs.infra.pg.repositories.crud import (
 from src.apps.shop.products.catalogs.infra.pg.repositories.details import (
     CatalogReader,
 )
+from src.apps.shop.products.catalogs.infra.pg.repositories.filters import (
+    CatalogFilterReader,
+)
 from src.apps.shop.products.catalogs.infra.pg.repositories.public import (
     PublicCatalogReader,
 )
@@ -75,6 +79,7 @@ class CatalogProvider(Provider):
     repo = provide(CatalogRepository, provides=ICatalogRepository)
     reader = provide(CatalogReader, provides=ICatalogReader)
     search_reader = provide(CatalogSearchReader, provides=ICatalogSearchReader)
+    filters = provide(CatalogFilterReader, provides=ICatalogFilterReader)
     cache = provide(CatalogCache, scope=Scope.APP, provides=ICatalogCache)
     catalogs = provide(CatalogService, provides=ICatalogService)
     terms = provide(CatalogTermsService, provides=ICatalogTermsService)

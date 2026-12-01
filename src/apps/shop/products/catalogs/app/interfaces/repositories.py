@@ -44,7 +44,9 @@ class ICatalogSearchReader(Protocol):
         self, data: CatalogSearch, *, limit: int, offset: int
     ) -> PagedType[CatalogModel]: ...
 
-    async def options(self, q: str | None) -> CatalogOptions: ...
+
+class ICatalogFilterReader(Protocol):
+    async def get_options(self) -> CatalogOptions: ...
 
 
 class IPublicCatalogReader(Protocol):

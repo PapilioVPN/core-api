@@ -47,6 +47,16 @@ async def test_catalogs(app: FastAPI, client: AsyncClient) -> None:
     }
     url = "/admin/catalogs"
     assert (await client.get(url)).status_code == 401
+    before = await client.get(url, headers=headers)
+    assert before.status_code == 200
+    before_status = next(
+        item
+        for item in before.json()["meta"]["filters"]
+        if item["key"] == "status"
+    )
+    before_counts = {
+        item["id"]: item["count"] for item in before_status["options"]
+    }
 
     created = await client.post(
         "/admin/services", json={"title": "Catalog VPN"}, headers=headers
@@ -168,10 +178,9 @@ async def test_catalogs(app: FastAPI, client: AsyncClient) -> None:
     assert facets["service_id"]["type"] == "checkbox"
     assert facets["is_unlimited"]["type"] == "radio"
     assert facets["has_expiry"]["type"] == "radio"
-    assert {item["id"]: item["count"] for item in status["options"]} == {
-        "draft": 1,
-        "published": 1,
-    }
+    counts = {item["id"]: item["count"] for item in status["options"]}
+    assert counts["draft"] == before_counts.get("draft", 0) + 1
+    assert counts["published"] == before_counts.get("published", 0) + 1
     multiple = await client.get(
         url,
         params=[
@@ -184,6 +193,12 @@ async def test_catalogs(app: FastAPI, client: AsyncClient) -> None:
         headers=headers,
     )
     assert multiple.status_code == 200, multiple.text
+    empty_search = await client.get(
+        url, params={"q": "no matching catalog xyz"}, headers=headers
+    )
+    assert empty_search.status_code == 200, empty_search.text
+    assert empty_search.json()["data"] == []
+    assert empty_search.json()["meta"]["filters"] == page["meta"]["filters"]
     assert {item["id"] for item in multiple.json()["data"]} == {
         first["id"],
         second["id"],
