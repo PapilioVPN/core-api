@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from httpx import AsyncClient
 from papilio.infra.db.transaction import transaction
 
-from src.apps.core.access.audit.app.interfaces.records import IAuditWriter
+from src.apps.core.access.audit.app.interfaces.append import IAuditWriter
 from src.apps.core.access.audit.domain.enums.actions import AuditAction
 from src.apps.core.access.audit.domain.models.events import AuditEvent
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
