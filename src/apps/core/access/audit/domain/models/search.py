@@ -1,4 +1,4 @@
-"""Audit history page and options over matching search text."""
+"""Audit history page and collection-wide filter options."""
 
 from dataclasses import dataclass
 from datetime import datetime
