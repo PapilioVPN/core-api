@@ -8,6 +8,7 @@ from src.shared.utils.asyncio.threads import ThreadRunner
 from .app.interfaces.credentials import INodeKeyCipher
 from .app.interfaces.repositories import INodeRepository
 from .app.services.crud import NodeService, NodeWriteService
+from .app.services.order import NodeOrderService
 from .app.services.search import NodeSearchService
 from .infra.crypto.credentials import NodeKeyCipher
 from .infra.grpc.channel import NodeChannel
@@ -20,6 +21,7 @@ class RegistryProvider(Provider):
     repo = provide(NodeRepository, provides=INodeRepository)
     nodes = provide(NodeService)
     writes = provide(NodeWriteService)
+    order = provide(NodeOrderService)
     search = provide(NodeSearchService)
     channels = provide(NodeChannel, scope=Scope.APP)
 

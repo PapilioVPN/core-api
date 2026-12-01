@@ -1,6 +1,6 @@
 """Store nodes and read the operator's registry in display order."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from papilio.infra.db.repositories.backends.postgresql import (
     PGPersistenceRepository,
@@ -99,6 +99,28 @@ class NodeRepository(PGPersistenceRepository[NodeModel]):
             offset=min((data.page - 1) * data.per_page, INT64_MAX),
         )
         return page
+
+    async def set_order(
+        self, positions: Mapping[int, int | None]
+    ) -> Sequence[NodeModel]:
+        """Set the selected priorities in one native PostgreSQL update.
+
+        Args:
+            positions: An explicit priority or a default per registry ID.
+
+        Returns:
+            The updated records for the identities in the database.
+        """
+        columns = NodeTable.__table__.c
+        nodes = await self.bulk_update(
+            [
+                {"id": id, "sort_order": value}
+                for id, value in positions.items()
+            ],
+            key_columns=[columns.id],
+            update_columns=[columns.sort_order],
+        )
+        return nodes
 
     async def count_states(self) -> dict[bool, int]:
         """Count existing states independently of the current search."""

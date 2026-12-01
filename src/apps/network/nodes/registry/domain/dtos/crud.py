@@ -7,6 +7,8 @@ from papilio.types.aliases import IntType
 from pydantic import Field, SecretStr, StringConstraints
 from pydantic_core import MISSING
 
+from .types import SortPosition
+
 DEFAULT_TIMEOUT = 10
 
 type NodeName = Annotated[
@@ -36,5 +38,6 @@ class NodeUpdate(BaseDTO):
     port: NodePort | MISSING = MISSING
     is_enabled: bool | MISSING = MISSING
     default_timeout: NodeTimeout | MISSING = MISSING
+    sort_order: SortPosition | None | MISSING = MISSING
     api_key: SecretStr | None | MISSING = Field(default=MISSING, repr=False)
     ca_pem: NodeCA | None | MISSING = Field(default=MISSING, repr=False)

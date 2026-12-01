@@ -154,3 +154,70 @@ async def test_registry(client: AsyncClient, headers: dict[str, str]) -> None:
     assert (
         await client.get(f"{url}/9999999", headers=headers)
     ).status_code == 404
+
+    updated = await client.patch(path, headers=headers, json={"sort_order": 0})
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["data"]["sort_order"] == 0
+    node_id = node["id"]
+    second_id = second.json()["data"]["id"]
+    order = f"{url}/order"
+    batch = await client.patch(
+        order,
+        headers=headers,
+        json={
+            "items": [
+                {"id": node_id, "sort_order": 10},
+                {"id": second_id, "sort_order": 0},
+            ]
+        },
+    )
+    assert batch.status_code == 200, batch.text
+    assert [
+        (row["id"], row["sort_order"]) for row in batch.json()["data"]
+    ] == [(node_id, 10), (second_id, 0)]
+
+    ordered = await client.get(url, headers=headers, params={"per_page": 100})
+    assert ordered.status_code == 200, ordered.text
+    assert [
+        row["id"]
+        for row in ordered.json()["data"]
+        if row["id"] in {node_id, second_id}
+    ] == [second_id, node_id]
+
+    missing = await client.patch(
+        order,
+        headers=headers,
+        json={
+            "items": [
+                {"id": node_id, "sort_order": 9},
+                {"id": 9999999, "sort_order": 8},
+            ]
+        },
+    )
+    assert missing.status_code == 404, missing.text
+    detail = await client.get(path, headers=headers)
+    assert detail.json()["data"]["sort_order"] == 10
+
+    duplicate = await client.patch(
+        order,
+        headers=headers,
+        json={
+            "items": [
+                {"id": node_id, "sort_order": 9},
+                {"id": node_id, "sort_order": 8},
+            ]
+        },
+    )
+    assert duplicate.status_code == 400, duplicate.text
+    reset = await client.patch(
+        order,
+        headers=headers,
+        json={"items": [{"id": second_id, "sort_order": None}]},
+    )
+    assert reset.status_code == 200, reset.text
+    assert reset.json()["data"][0]["sort_order"] is None
+    automatic = await client.patch(
+        path, headers=headers, json={"sort_order": None}
+    )
+    assert automatic.status_code == 200, automatic.text
+    assert automatic.json()["data"]["sort_order"] is None
