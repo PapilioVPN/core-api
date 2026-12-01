@@ -16,12 +16,12 @@ pytestmark = pytest.mark.unit
 _SECRET = SecretStr("fixture-notification-key")
 _BODY = (
     '{"price_currency":"usd","payment_status":"finished","invoice_id":"321",'
-    '"price_amount":0.00000001,"payment_id":456,'
+    '"price_amount":0.00000001,"payment_id":456,"pay_amount":1,"actually_paid":1,'
     '"fee":{"label":"پرداخت","amount":2.0}}'
 ).encode()
 _CANONICAL = (
-    '{"fee":{"amount":2,"label":"پرداخت"},"invoice_id":"321",'
-    '"payment_id":456,"payment_status":"finished","price_amount":1e-8,'
+    '{"actually_paid":1,"fee":{"amount":2,"label":"پرداخت"},"invoice_id":"321",'
+    '"pay_amount":1,"payment_id":456,"payment_status":"finished","price_amount":1e-8,'
     '"price_currency":"usd"}'
 ).encode()
 
@@ -30,8 +30,11 @@ def test_read_finished_notification() -> None:
     signature = digest(
         _SECRET.get_secret_value().encode(), _CANONICAL, "sha512"
     ).hex()
-    result = NowPaymentsWebhookCodec().read(12, _BODY, signature, _SECRET)
+    observation = NowPaymentsWebhookCodec().read(12, _BODY, signature, _SECRET)
 
+    assert observation is not None
+    assert observation.actually_paid == observation.pay_amount == Decimal(1)
+    result = observation.evidence
     assert result is not None
     assert (result.gateway_id, result.invoice_ref, result.payment_ref) == (
         12,

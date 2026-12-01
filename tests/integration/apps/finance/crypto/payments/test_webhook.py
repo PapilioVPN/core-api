@@ -81,6 +81,8 @@ async def test_confirm_signed_invoice_once(
         "payment_status": "finished",
         "price_amount": str(quote),
         "price_currency": "usd",
+        "pay_amount": "0.01234567890123456789",
+        "actually_paid": "0.01234567890123456789",
     }
 
     assert (
@@ -100,6 +102,29 @@ async def test_confirm_signed_invoice_once(
         payload | {"payment_status": "partially_paid"},
     )
     assert mismatch.status_code == partial.status_code == 200
+
+    underpaid = await post_notice(
+        client,
+        hook,
+        webhook_key,
+        payload | {"actually_paid": "0.01234567890123456788"},
+    )
+    missing = await post_notice(
+        client,
+        hook,
+        webhook_key,
+        {
+            key: value
+            for key, value in payload.items()
+            if key != "actually_paid"
+        },
+    )
+    assert underpaid.status_code == missing.status_code == 200
+    async with container() as scope:
+        payments = await scope.get(IPaymentService)
+        stored = await payments.get_by_id(issued.id)
+        assert stored.status is PaymentStatus.PENDING
+        assert stored.confirmed_at is None
 
     with monkeypatch.context() as patch:
         patch.setattr(

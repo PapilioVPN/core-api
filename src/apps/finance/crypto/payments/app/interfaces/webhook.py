@@ -5,6 +5,7 @@ from typing import Protocol
 from pydantic import SecretStr
 
 from ...domain.dtos.confirm import InvoiceConfirmation
+from ...domain.models.nowpayments import StatusResult
 
 
 class INowPaymentsWebhookCodec(Protocol):
@@ -14,7 +15,7 @@ class INowPaymentsWebhookCodec(Protocol):
         body: bytes,
         signature: str | None,
         secret: SecretStr | None,
-    ) -> InvoiceConfirmation | None: ...
+    ) -> StatusResult | None: ...
 
 
 class INowPaymentsWebhookService(Protocol):

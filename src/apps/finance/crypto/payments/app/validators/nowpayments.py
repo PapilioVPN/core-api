@@ -47,12 +47,17 @@ class PaymentValidator:
                 result = CheckResult(VerifyStatus.MISMATCH, status)
             elif status != "finished":
                 result = CheckResult(VerifyStatus.OBSERVED, status)
-            elif (
-                observation.pay_amount is None
-                or observation.actually_paid is None
-                or observation.actually_paid < observation.pay_amount
-            ):
+            elif not PaymentValidator.is_paid(observation):
                 result = CheckResult(VerifyStatus.INCOMPLETE, status)
             else:
                 result = CheckResult(VerifyStatus.CONFIRMED, status, evidence)
         return result
+
+    @staticmethod
+    def is_paid(observation: StatusResult) -> bool:
+        """Check that the reported received amount covers the crypto total."""
+        return (
+            observation.pay_amount is not None
+            and observation.actually_paid is not None
+            and observation.actually_paid >= observation.pay_amount
+        )

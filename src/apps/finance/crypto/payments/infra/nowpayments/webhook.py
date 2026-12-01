@@ -12,8 +12,9 @@ from papilio.errors.exceptions import (
 from pydantic import SecretStr
 
 from ...domain.dtos.confirm import InvoiceConfirmation
+from ...domain.models.nowpayments import StatusResult
 from ..signed_json import SignedJSON
-from .results import FinishedNotice, Notice
+from .results import Notice, PaymentStatusResponse
 
 
 class NowPaymentsWebhookCodec:
@@ -23,7 +24,7 @@ class NowPaymentsWebhookCodec:
         body: bytes,
         signature: str | None,
         secret: SecretStr | None,
-    ) -> InvoiceConfirmation | None:
+    ) -> StatusResult | None:
         """Verify the provider signature and read the signed invoice terms.
 
         Args:
@@ -33,7 +34,7 @@ class NowPaymentsWebhookCodec:
             secret: Signing secret of the addressed account.
 
         Returns:
-            Authenticated finished invoice evidence, or None for other updates.
+            Authenticated finished observation or None for other updates.
 
         Raises:
             UnAuthorizedException: The account or signature cannot be verified.
@@ -55,7 +56,7 @@ class NowPaymentsWebhookCodec:
                 message_code="nowpayments_webhook_signature_invalid",
             )
 
-        confirmation = None
+        observation = None
         try:
             payload = loads(canonical, parse_float=Decimal)
             notice = Notice.model_validate(payload)
@@ -63,13 +64,18 @@ class NowPaymentsWebhookCodec:
                 notice.payment_status == "finished"
                 and notice.invoice_id is not None
             ):
-                finished = FinishedNotice.model_validate(payload)
-                confirmation = InvoiceConfirmation(
-                    gateway_id,
-                    finished.invoice_id,
-                    finished.payment_id,
-                    finished.price_amount,
-                    finished.price_currency,
+                finished = PaymentStatusResponse.model_validate(payload)
+                observation = StatusResult(
+                    provider_status=finished.payment_status,
+                    evidence=InvoiceConfirmation(
+                        gateway_id,
+                        notice.invoice_id,
+                        finished.payment_id,
+                        finished.price_amount,
+                        finished.price_currency,
+                    ),
+                    pay_amount=finished.pay_amount,
+                    actually_paid=finished.actually_paid,
                 )
         except ValueError:
             raise ValidationException(
@@ -77,7 +83,7 @@ class NowPaymentsWebhookCodec:
                 message_code="nowpayments_webhook_invalid",
                 loc=["body"],
             ) from None
-        return confirmation
+        return observation
 
     @staticmethod
     def _canonical(body: bytes) -> bytes | None:

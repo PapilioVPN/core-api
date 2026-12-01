@@ -10,6 +10,7 @@ from ..interfaces.webhook import (
     INowPaymentsWebhookCodec,
     IPlisioWebhookCodec,
 )
+from ..validators.nowpayments import PaymentValidator
 
 
 class NowPaymentsWebhookService:
@@ -32,7 +33,7 @@ class NowPaymentsWebhookService:
             signature: Signature from the provider header.
 
         Returns:
-            Verified settlement evidence or None for a non-final update.
+            Verified full settlement evidence or None for other updates.
 
         Raises:
             UnAuthorizedException: Account or signature verification fails.
@@ -41,7 +42,10 @@ class NowPaymentsWebhookService:
         secret = await self.credentials.webhook(
             gateway_id, GatewayKind.NOWPAYMENTS
         )
-        evidence = self.codec.read(gateway_id, body, signature, secret)
+        observation = self.codec.read(gateway_id, body, signature, secret)
+        evidence = None
+        if observation is not None and PaymentValidator.is_paid(observation):
+            evidence = observation.evidence
         return evidence
 
 
