@@ -12,7 +12,7 @@ from .app.interfaces.nowpayments import (
     INowPaymentsInvoiceService,
 )
 from .app.interfaces.plisio import IPlisioClient, IPlisioInvoiceService
-from .app.interfaces.repositories import IPaymentRepository
+from .app.interfaces.repositories import IPaymentRepository, IVerifyRepository
 from .app.interfaces.services import IPaymentService
 from .app.interfaces.webhook import (
     INowPaymentsWebhookCodec,
@@ -22,6 +22,7 @@ from .app.interfaces.webhook import (
 )
 from .app.pipelines.nowpayments import NowPaymentsInvoicePipeline
 from .app.pipelines.plisio import PlisioInvoicePipeline
+from .app.pipelines.verify import VerifyPipeline
 from .app.services.confirm import ConfirmPaymentService
 from .app.services.crud import PaymentService
 from .app.services.webhook import (
@@ -31,6 +32,7 @@ from .app.services.webhook import (
 from .infra.nowpayments.client import NowPaymentsClient
 from .infra.nowpayments.webhook import NowPaymentsWebhookCodec
 from .infra.pg.repositories.crud import PaymentRepository
+from .infra.pg.repositories.verify import VerifyRepository
 from .infra.plisio.client import PlisioClient
 from .infra.plisio.webhook import PlisioWebhookCodec
 
@@ -44,6 +46,8 @@ class PaymentsProvider(Provider):
     scope = Scope.REQUEST
 
     repo = provide(PaymentRepository, provides=IPaymentRepository)
+    checks = provide(VerifyRepository, provides=IVerifyRepository)
+    verify = provide(VerifyPipeline, scope=Scope.APP)
     payments = provide(PaymentService, provides=IPaymentService)
     confirm = provide(ConfirmPaymentService, provides=IConfirmPaymentService)
     nowpayments_hook = provide(
