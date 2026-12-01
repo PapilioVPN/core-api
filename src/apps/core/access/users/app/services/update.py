@@ -6,7 +6,7 @@ from src.apps.core.access.users.domain.dtos.crud import UserUpdate
 from src.apps.core.access.users.domain.models.db import UserModel
 
 from ..interfaces.services import IUserService
-from ..validators.profile import protect_owner
+from ..validators.profile import ProfileValidator
 
 
 class UserUpdateService:
@@ -31,6 +31,6 @@ class UserUpdateService:
         """
         if data.is_active is False:
             user = await self.users.get_by_id(id)
-            protect_owner(user)
+            ProfileValidator.protect_owner(user)
         updated = await self.users.update(id, data)
         return updated

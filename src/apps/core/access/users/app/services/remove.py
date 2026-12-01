@@ -5,7 +5,7 @@ from papilio.infra.db.tools.decorators import transactional
 from src.apps.core.access.users.domain.models.db import UserModel
 
 from ..interfaces.services import IUserService
-from ..validators.profile import protect_owner
+from ..validators.profile import ProfileValidator
 
 
 class UserRemoveService:
@@ -28,6 +28,6 @@ class UserRemoveService:
             NotFoundException: The account does not exist.
         """
         user = await self.users.get_by_id(id)
-        protect_owner(user)
+        ProfileValidator.protect_owner(user)
         removed = await self.users.remove(id)
         return removed

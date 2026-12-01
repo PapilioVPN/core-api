@@ -7,9 +7,7 @@ from papilio.infra.db.tools.decorators import transactional
 from src.apps.core.access.tokens.app.interfaces.repositories import (
     IRefreshUseRepository,
 )
-from src.apps.core.access.tokens.app.validators.refresh import (
-    validate_refresh_consumption,
-)
+from src.apps.core.access.tokens.app.validators.refresh import RefreshValidator
 from src.apps.core.access.tokens.domain.models.db import RefreshUseModel
 from src.apps.core.access.tokens.domain.models.tokens import VerifiedToken
 
@@ -84,4 +82,4 @@ class RefreshUseService:
             Exception: SQL/commit failures propagate; rollback preserves reuse.
         """
         inserted = await self.revoke(token)
-        return validate_refresh_consumption(inserted)
+        return RefreshValidator.validate_refresh_consumption(inserted)

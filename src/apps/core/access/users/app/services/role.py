@@ -7,7 +7,7 @@ from src.apps.core.access.audit.domain.enums.actions import AuditAction
 from src.apps.core.access.audit.domain.models.events import AuditEvent
 from src.apps.core.access.roles.app.interfaces.services import IRoleService
 from src.apps.core.access.users.app.interfaces.services import IUserService
-from src.apps.core.access.users.app.validators.profile import protect_owner
+from src.apps.core.access.users.app.validators.profile import ProfileValidator
 from src.apps.core.access.users.domain.dtos.crud import UserRoleUpdate
 from src.apps.core.access.users.domain.models.db import UserModel
 
@@ -49,7 +49,7 @@ class UserRoleService:
         """
         await self.roles.get_by_id(data.role_id)
         current = await self.users.get_by_id(id)
-        protect_owner(current)
+        ProfileValidator.protect_owner(current)
         user = await self.users.set_role(id, data)
         await self.audit.record(
             actor_id,

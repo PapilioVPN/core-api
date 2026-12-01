@@ -1,6 +1,9 @@
 """Panel search over committed audit operations."""
 
 from src.apps.core.access.audit.app.interfaces.repositories import IAuditReader
+from src.apps.core.access.audit.app.validators.search import (
+    AuditSearchValidator,
+)
 from src.apps.core.access.audit.domain.dtos.search import AuditSearch
 from src.apps.core.access.audit.domain.models.search import AuditSearchResult
 
@@ -26,6 +29,7 @@ class AuditSearchService:
         Returns:
             Matching page and options counted before selected filters.
         """
+        AuditSearchValidator.time_range(data.since, data.until)
         page = await self.reader.search(
             data,
             limit=data.per_page,
