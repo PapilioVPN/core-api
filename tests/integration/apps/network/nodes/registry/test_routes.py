@@ -68,6 +68,12 @@ async def headers(app: FastAPI, client: AsyncClient) -> dict[str, str]:
 async def test_registry(client: AsyncClient, headers: dict[str, str]) -> None:
     url = "/admin/nodes"
     assert (await client.get(url)).status_code == 401
+    before = await client.get(url, headers=headers)
+    assert before.status_code == 200, before.text
+    baseline = before.json()["meta"]
+    counts = {
+        item["id"]: item["count"] for item in baseline["filters"][0]["options"]
+    }
     data = {
         "name": "Node 100%",
         "address": "EDGE.EXAMPLE.NET.",
@@ -118,12 +124,14 @@ async def test_registry(client: AsyncClient, headers: dict[str, str]) -> None:
     assert {
         item["id"]: item["count"]
         for item in result["meta"]["filters"][0]["options"]
-    } == {True: 1, False: 1}
+    } == {state: counts.get(state, 0) + 1 for state in (True, False)}
     both = await client.get(
         url, headers=headers, params={"is_enabled": ["true", "false"]}
     )
     assert both.status_code == 200, both.text
-    assert both.json()["meta"]["pager"]["total_items"] == 2
+    assert both.json()["meta"]["pager"]["total_items"] == (
+        baseline["pager"]["total_items"] + 2
+    )
 
     renamed = await client.patch(
         path, headers=headers, json={"name": "Primary"}

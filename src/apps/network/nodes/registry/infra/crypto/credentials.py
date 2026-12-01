@@ -1,7 +1,7 @@
 """Encrypt the management key using the native deployment key."""
 
 from papilio.core.config import CryptoConfig
-from papilio.security.crypto import encrypt
+from papilio.security.crypto import decrypt, encrypt
 from pydantic import SecretStr
 
 from src.shared.utils.asyncio.threads import ThreadRunner
@@ -27,3 +27,17 @@ class NodeKeyCipher:
             if key is not None
             else None
         )
+
+    async def open(self, ciphertext: str | None) -> SecretStr | None:
+        """Recover a stored key when it can be authenticated."""
+        key = self.key
+        value = None
+        if key is not None and ciphertext is not None:
+            try:
+                plain = await self.threads.run(decrypt, ciphertext, key)
+            except ValueError:
+                pass
+            else:
+                if plain:
+                    value = SecretStr(plain)
+        return value
