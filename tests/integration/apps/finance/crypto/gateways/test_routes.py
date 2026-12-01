@@ -1,13 +1,18 @@
 """Exercise gateway metadata and protected settings through the panel."""
 
+from decimal import Decimal
+from json import loads
+from logging import INFO
 from typing import cast
 from uuid import uuid4
 
 import pytest
 from dishka import AsyncContainer
 from fastapi import FastAPI
-from httpx import AsyncClient
+from httpx import AsyncClient, MockTransport, Request, Response
+from papilio.errors.exceptions import ConflictException, ValidationException
 from papilio.infra.db.uow import PGUnitOfWork
+from papilio.infra.http.connection import HTTPConnection
 from papilio.infra.redis.client import RedisClient, resolve
 from papilio.security.crypto import decrypt
 from sqlalchemy import text
@@ -17,6 +22,20 @@ from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
+from src.apps.finance.crypto.nowpayments.app.interfaces.invoice import (
+    INowPaymentsInvoiceService,
+)
+from src.apps.finance.crypto.payments.app.interfaces.services import (
+    IPaymentService,
+)
+from src.apps.finance.crypto.payments.domain.dtos.invoice import InvoiceCreate
+from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
+from src.apps.finance.crypto.payments.domain.models.invoice import (
+    InvoiceResult,
+)
+from src.apps.finance.crypto.plisio.app.interfaces.invoice import (
+    IPlisioInvoiceService,
+)
 from src.settings.config import CoreSettings
 
 pytestmark = pytest.mark.integration
@@ -24,7 +43,11 @@ GATEWAYS = "/admin/crypto/gateways"
 
 
 async def test_manage_crypto_gateways(
-    app: FastAPI, client: AsyncClient, pg: CoreSettings
+    app: FastAPI,
+    client: AsyncClient,
+    pg: CoreSettings,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     grants: dict[str, int] = {"finance": AdminPermission.READ}
 
@@ -59,17 +82,18 @@ async def test_manage_crypto_gateways(
     id = created.json()["data"]["id"]
     assert (await client.post(GATEWAYS, json=data)).status_code == 409
 
-    assert (
-        await client.post(
-            GATEWAYS,
-            json=data
-            | {
-                "kind": "plisio",
-                "title": "Fixture secondary",
-                "config": {"api_key": "plisio-test-key"},
-            },
-        )
-    ).status_code == 201
+    plisio_created = await client.post(
+        GATEWAYS,
+        json=data
+        | {
+            "kind": "plisio",
+            "title": "Fixture secondary",
+            "is_active": True,
+            "config": {"api_key": "plisio-test-key"},
+        },
+    )
+    assert plisio_created.status_code == 201
+    plisio_id = plisio_created.json()["data"]["id"]
     page = await client.get(
         GATEWAYS, params={"q": "primary %", "kind": "nowpayments"}
     )
@@ -132,3 +156,112 @@ async def test_manage_crypto_gateways(
     )
     assert decrypt(stored["ipn_secret"], pg.crypto.encryption_key) == ipn
     assert "unknown_option" not in stored
+
+    await check_invoices(
+        container, monkeypatch, caplog, id, plisio_id, replacement["api_key"]
+    )
+
+
+async def check_invoices(
+    container: AsyncContainer,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    nowpayments_id: int,
+    plisio_id: int,
+    nowpayments_key: str,
+) -> None:
+    """Issue from both modules and inspect the committed state at dispatch."""
+    quote = Decimal("1.234567890123456789")
+    nowpayments = await container.get(INowPaymentsInvoiceService)
+    plisio = await container.get(IPlisioInvoiceService)
+    connection = await container.get(HTTPConnection)
+    calls = []
+
+    async def respond(request: Request) -> Response:
+        calls.append(request.url.host)
+        if request.url.host == "api.nowpayments.io":
+            assert request.headers["x-api-key"] == nowpayments_key
+            body = loads(request.content)
+            id = int(body["order_id"])
+        else:
+            assert request.url.params["api_key"] == "plisio-test-key"
+            id = int(request.url.params["order_number"])
+
+        async with container() as scope:
+            payments = await scope.get(IPaymentService)
+            record = await payments.get_by_id(id)
+        assert record.status is PaymentStatus.ISSUING
+        assert record.quote_amount == quote
+
+        if request.url.host == "api.nowpayments.io":
+            response = Response(
+                201,
+                json={
+                    "id": f"now-{id}",
+                    "invoice_url": "https://example.invalid/now",
+                },
+            )
+        elif len(calls) == 2:
+            response = Response(
+                200,
+                json={
+                    "status": "success",
+                    "data": {
+                        "txn_id": f"plisio-{id}",
+                        "invoice_url": "https://example.invalid/plisio",
+                    },
+                },
+            )
+        else:
+            response = Response(503)
+        return response
+
+    terms = InvoiceCreate(nowpayments_id, 10_000, quote, "USD", "Invoice test")
+    plisio_terms = InvoiceCreate(
+        plisio_id, 10_000, quote, "USD", "Invoice test"
+    )
+    async with AsyncClient(transport=MockTransport(respond)) as http:
+        with (
+            monkeypatch.context() as patch,
+            caplog.at_level(INFO, logger="httpx"),
+        ):
+            patch.setattr(connection, "client", http)
+            with pytest.raises(ValidationException):
+                await nowpayments.create(plisio_terms)
+            assert calls == []
+
+            first = await nowpayments.create(terms)
+            second = await plisio.create(plisio_terms)
+            uncertain = await plisio.create(plisio_terms)
+
+    assert (first.status, first.invoice_ref, first.pay_url) == (
+        PaymentStatus.PENDING,
+        f"now-{first.id}",
+        "https://example.invalid/now",
+    )
+    assert (second.status, second.invoice_ref, second.pay_url) == (
+        PaymentStatus.PENDING,
+        f"plisio-{second.id}",
+        "https://example.invalid/plisio",
+    )
+    assert first.payment_ref is None and second.payment_ref is None
+    assert (uncertain.status, uncertain.invoice_ref, uncertain.pay_url) == (
+        PaymentStatus.UNKNOWN,
+        None,
+        None,
+    )
+    assert calls == ["api.nowpayments.io", "api.plisio.net", "api.plisio.net"]
+    assert "api.nowpayments.io/v1/invoice" in caplog.text
+    assert "plisio-test-key" not in caplog.text
+
+    async with container() as scope:
+        payments = await scope.get(IPaymentService)
+        saved = await payments.get_by_id(second.id)
+        assert saved.invoice_ref == second.invoice_ref
+        assert (
+            await payments.get_by_id(uncertain.id)
+        ).status is PaymentStatus.UNKNOWN
+        with pytest.raises(ConflictException):
+            await payments.save_invoice(
+                second.id, InvoiceResult(PaymentStatus.REJECTED)
+            )
