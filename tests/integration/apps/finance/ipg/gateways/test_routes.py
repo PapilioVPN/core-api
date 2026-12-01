@@ -67,7 +67,7 @@ async def test_manage_ipg_gateways(
     assert config.json()["data"] == {"key": "zarinpal", "configured": True}
     container = cast(AsyncContainer, app.state.dishka_container)
     redis = await container.get(RedisClient | None)
-    key = "finance:ipg:configs:v1:zarinpal"
+    key = "finance:ipg:configs:v2:zarinpal"
     if redis is not None:
         raw = await resolve(redis.client.get(key))
         assert raw is not None and secret not in raw
@@ -133,8 +133,8 @@ async def test_manage_ipg_gateways(
     async with container() as scope:
         uow = await scope.get(PGUnitOfWork)
         result = await uow.execute(
-            text("SELECT config FROM tbl_ipg_configs WHERE key = :key"),
-            {"key": "zarinpal"},
+            text("SELECT config FROM tbl_ipg_configs WHERE gateway_id = :id"),
+            {"id": row["id"]},
         )
         stored = result.scalar_one()
     encrypted = stored["merchant_id"]

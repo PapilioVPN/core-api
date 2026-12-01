@@ -47,10 +47,11 @@ async def webhook_key(
 ) -> AsyncIterator[SecretStr]:
     """Reuse the test account's credentials or create them for this test."""
     container = cast(AsyncContainer, app.state.dishka_container)
+    gateway_id = gateway_ids[kind]
     async with container() as scope:
         configs = await scope.get(IConfigService)
         codec = await scope.get(IGatewayConfigCodec)
-        current = await configs.find(kind)
+        current = await configs.find(gateway_id)
         created = current is None
         if created:
             data = {"api_key": "fixture-provider-api-key"}
@@ -61,7 +62,7 @@ async def webhook_key(
             assert config is not None
             async with transaction():
                 current = await configs.create(
-                    ConfigModel(key=kind, config=config)
+                    ConfigModel(gateway_id=gateway_id, config=config)
                 )
         assert current is not None
         secret = (
@@ -79,7 +80,7 @@ async def webhook_key(
                 async with transaction():
                     await uow.execute(
                         delete(CryptoConfigTable).where(
-                            col(CryptoConfigTable.key) == kind
+                            col(CryptoConfigTable.gateway_id) == gateway_id
                         )
                     )
 

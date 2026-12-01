@@ -61,5 +61,7 @@ class CreateGatewayService:
                 max_amount=data.max_amount,
             )
         )
-        await self.configs.create(ConfigModel(key=gateway.kind, config=config))
+        await self.configs.create(
+            ConfigModel(gateway_id=gateway.id, config=config)
+        )
         return gateway

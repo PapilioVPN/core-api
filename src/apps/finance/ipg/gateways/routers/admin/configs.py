@@ -29,7 +29,7 @@ async def get_config(
 ) -> APIResponse[ConfigOutput, None]:
     config = await query.get(key)
     output = ConfigOutput(
-        key=config.key, configured=bool(config.config.get("merchant_id"))
+        key=key, configured=bool(config.config.get("merchant_id"))
     )
     return APIResponse[ConfigOutput, None].from_data(output)
 

@@ -18,9 +18,6 @@ from src.apps.core.access.auth.routers.dependencies.identity import (
 from src.apps.finance.card_gateway.gateways.app.interfaces.configs import (
     IConfigService,
 )
-from src.apps.finance.card_gateway.gateways.domain.enums.kind import (
-    GatewayKind,
-)
 from src.settings.config import CoreSettings
 
 pytestmark = pytest.mark.integration
@@ -87,7 +84,7 @@ async def test_manage_variza_gateway(
     }
     container = cast(AsyncContainer, app.state.dishka_container)
     redis = await container.get(RedisClient | None)
-    key = "finance:card_gateway:configs:v1:variza"
+    key = "finance:card_gateway:configs:v2:variza"
     if redis is not None:
         cached = await resolve(redis.client.get(key))
         assert cached is not None and "0007" in cached
@@ -150,7 +147,7 @@ async def test_manage_variza_gateway(
 
     async with container() as scope:
         repo = await scope.get(IConfigService)
-        stored = await repo.find(GatewayKind.VARIZA)
+        stored = await repo.find(row["id"])
     assert stored is not None
     assert pg.crypto is not None
     for field, plaintext in (

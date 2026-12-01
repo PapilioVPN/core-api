@@ -30,7 +30,7 @@ async def get_config(
     key: GatewayKind, query: FromDishka[IGatewayConfigReaderService]
 ) -> APIResponse[ConfigOutput, None]:
     config = await query.get(key)
-    output = ConfigOutput.from_obj(config.config | {"key": config.key})
+    output = ConfigOutput.from_obj(config.config | {"key": key})
     return APIResponse[ConfigOutput, None].from_data(output)
 
 

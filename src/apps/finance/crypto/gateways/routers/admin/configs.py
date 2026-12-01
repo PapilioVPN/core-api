@@ -31,7 +31,7 @@ async def get_config(
 ) -> APIResponse[ConfigOutput, None]:
     config = await reader.get(key)
     output = ConfigOutput(
-        key=config.key, configured=bool(config.config.get("api_key"))
+        key=key, configured=bool(config.config.get("api_key"))
     )
     return APIResponse[ConfigOutput, None].from_data(output)
 

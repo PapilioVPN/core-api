@@ -7,7 +7,10 @@ from pydantic import JsonValue, SecretStr
 from src.apps.finance.card_gateway.gateways.domain.enums.kind import (
     GatewayKind,
 )
-from src.apps.finance.card_gateway.gateways.domain.models.db import ConfigModel
+from src.apps.finance.card_gateway.gateways.domain.models.db import (
+    ConfigModel,
+    GatewayModel,
+)
 
 from ...domain.dtos.configs import VarizaConfig, VarizaLinkConfig
 
@@ -31,10 +34,14 @@ class IGatewayConfigService(Protocol):
 
 
 class IConfigService(Protocol):
-    async def find(self, key: GatewayKind) -> ConfigModel | None: ...
+    async def find(self, gateway_id: int) -> ConfigModel | None: ...
+
+    async def find_active(self, gateway_id: int) -> ConfigModel | None: ...
+
+    async def find_by_kind(self, kind: GatewayKind) -> ConfigModel | None: ...
 
     async def create(self, data: ConfigModel) -> ConfigModel: ...
 
     async def replace(
-        self, key: GatewayKind, data: dict[str, JsonValue]
+        self, gateway: GatewayModel, data: dict[str, JsonValue]
     ) -> ConfigModel: ...

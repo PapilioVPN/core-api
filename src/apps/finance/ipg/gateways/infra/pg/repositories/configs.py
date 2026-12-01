@@ -1,34 +1,51 @@
-"""Read and replace encrypted configurations by provider key."""
+"""Read and replace encrypted configurations by gateway identity."""
 
 from papilio.infra.db.repositories.backends.postgresql import (
-    PGPersistenceRepository,
+    PGTimestampRepository,
 )
 from pydantic import JsonValue
 from sqlalchemy import update
-from sqlmodel import col
+from sqlmodel import col, select
 
 from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
 from src.apps.finance.ipg.gateways.domain.models.db import ConfigModel
 
-from ..tables import IPGConfigTable
+from ..tables import IPGConfigTable, IPGGatewayTable
 
 
-class ConfigRepository(PGPersistenceRepository[ConfigModel]):
+class ConfigRepository(PGTimestampRepository[ConfigModel]):
     table = IPGConfigTable
 
-    async def find(self, key: GatewayKind) -> ConfigModel | None:
-        """Read the current configuration for the provider key, if saved."""
-        config = await self.get_one(col(self.table.key) == key)
+    async def find(self, gateway_id: int) -> ConfigModel | None:
+        """Read the configuration for a gateway identity, if saved."""
+        config = await self.get_one(col(self.table.gateway_id) == gateway_id)
+        return config
+
+    async def find_by_kind(
+        self, kind: GatewayKind, *, is_active: bool | None = None
+    ) -> ConfigModel | None:
+        """Read a configuration by the kind of its owning gateway."""
+        table = self.table
+        gateway = IPGGatewayTable
+        stmt = (
+            select(table)
+            .join(gateway, col(table.gateway_id) == col(gateway.id))
+            .where(col(gateway.kind) == kind)
+        )
+        if is_active is not None:
+            stmt = stmt.where(col(gateway.is_active) == is_active)
+        result = await self.uow.execute(stmt)
+        config = result.scalar_one_or_none()
         return config
 
     async def replace(
-        self, key: GatewayKind, data: dict[str, JsonValue]
+        self, gateway_id: int, data: dict[str, JsonValue]
     ) -> ConfigModel | None:
-        """Replace the encrypted configuration for the given key."""
+        """Replace the encrypted configuration for the given gateway."""
         table = self.table
         stmt = (
             update(table)
-            .where(col(table.key) == key)
+            .where(col(table.gateway_id) == gateway_id)
             .values(config=data)
             .returning(table)
             .execution_options(

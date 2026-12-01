@@ -35,7 +35,7 @@ class GatewayConfigReaderService(Checks[ConfigModel]):
         """
         config = await self.cache.find(key)
         if config is None:
-            config = await self.configs.find(key)
+            config = await self.configs.find_by_kind(key)
             config = self._check_for_existence("key", key, config)
             await self.cache.store(key, config, self.ttl)
         return config

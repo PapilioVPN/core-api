@@ -42,5 +42,5 @@ class ReplaceGatewayConfigService:
                 loc=["config"],
             )
         gateway = await self.gateways.get_by_id(id)
-        await self.configs.replace(gateway.kind, config)
+        await self.configs.replace(gateway, config)
         return gateway

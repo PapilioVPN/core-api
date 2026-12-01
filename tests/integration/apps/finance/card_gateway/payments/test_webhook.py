@@ -111,7 +111,9 @@ async def webhook_payment(
                     kind=GatewayKind.VARIZA,
                 )
             )
-            await configs.create(ConfigModel(key=gateway.kind, config=config))
+            await configs.create(
+                ConfigModel(gateway_id=gateway.id, config=config)
+            )
             payment = await payments.create(
                 PaymentModel(
                     gateway_id=gateway.id,

@@ -1,11 +1,12 @@
 """Database models for this capability."""
 
 from papilio.infra.db.dialects.postgresql import JSONBField
-from papilio.infra.db.schema.entity import PersistenceEntity
+from papilio.infra.db.schema.entity import PersistenceEntity, TimestampEntity
 from papilio.infra.db.schema.fields import (
     BoolField,
     CharField,
     EnumField,
+    ForeignKeyField,
     TextField,
 )
 from pydantic import JsonValue
@@ -13,8 +14,8 @@ from pydantic import JsonValue
 from src.apps.finance.ipg.gateways.domain.enums.kind import GatewayKind
 
 
-class ConfigModel(PersistenceEntity):
-    key: GatewayKind = EnumField(GatewayKind, length=32, unique=True)
+class ConfigModel(TimestampEntity):
+    gateway_id: int = ForeignKeyField("tbl_ipg_gateways.id", primary_key=True)
     config: dict[str, JsonValue] = JSONBField()
 
 

@@ -32,9 +32,27 @@ class ConfigService(Checks[ConfigModel]):
         self.repo = repo
         self.cache = cache
 
-    async def find(self, key: GatewayKind) -> ConfigModel | None:
-        """Read the authoritative record for the provider key, if saved."""
-        config = await self.repo.find(key)
+    async def find(self, gateway_id: int) -> ConfigModel | None:
+        """Read the authoritative record for the gateway, if saved."""
+        config = await self.repo.find(gateway_id)
+        return config
+
+    async def find_by_kind(self, kind: GatewayKind) -> ConfigModel | None:
+        """Find the configuration by the owning gateway's kind."""
+        config = await self.repo.find_by_kind(kind)
+        return config
+
+    async def find_for_gateway(
+        self,
+        gateway_id: int,
+        kind: GatewayKind,
+        *,
+        is_active: bool | None = None,
+    ) -> ConfigModel | None:
+        """Find the configuration with its provider account filters."""
+        config = await self.repo.find_for_gateway(
+            gateway_id, kind, is_active=is_active
+        )
         return config
 
     async def create(self, data: ConfigModel) -> ConfigModel:
@@ -45,11 +63,11 @@ class ConfigService(Checks[ConfigModel]):
     @forget_cache.one
     @transactional
     async def replace(
-        self, key: GatewayKind, data: dict[str, JsonValue]
+        self, gateway: GatewayModel, data: dict[str, JsonValue]
     ) -> ConfigModel:
         """Replace the existing configuration and evict it after commit."""
-        config = await self.repo.replace(key, data)
-        config = self._check_for_existence("key", key, config)
+        config = await self.repo.replace(gateway.id, data)
+        config = self._check_for_existence("gateway_id", gateway.id, config)
         return config
 
 
@@ -77,7 +95,7 @@ class GatewayConfigReaderService(Checks[ConfigModel]):
         """
         config = await self.cache.find(key)
         if config is None:
-            config = await self.configs.find(key)
+            config = await self.configs.find_by_kind(key)
             config = self._check_for_existence("key", key, config)
             await self.cache.store(key, config, self.ttl)
         return config
@@ -121,5 +139,5 @@ class ReplaceGatewayConfigService:
                 message_code="crypto_encryption_unavailable",
                 loc=["config"],
             )
-        await self.configs.replace(gateway.kind, config)
+        await self.configs.replace(gateway, config)
         return gateway

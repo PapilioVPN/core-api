@@ -87,7 +87,9 @@ async def payment(
                     is_active=True,
                 )
             )
-            await configs.create(ConfigModel(key=gateway.kind, config=config))
+            await configs.create(
+                ConfigModel(gateway_id=gateway.id, config=config)
+            )
             record = await payments.create(
                 PaymentModel(gateway_id=gateway.id, amount=120_000)
             )

@@ -35,10 +35,20 @@ class IGatewayRepository(Protocol):
 class IConfigRepository(Protocol):
     async def create(self, data: ConfigModel) -> ConfigModel: ...
 
-    async def find(self, key: GatewayKind) -> ConfigModel | None: ...
+    async def find(self, gateway_id: int) -> ConfigModel | None: ...
+
+    async def find_by_kind(self, kind: GatewayKind) -> ConfigModel | None: ...
+
+    async def find_for_gateway(
+        self,
+        gateway_id: int,
+        kind: GatewayKind,
+        *,
+        is_active: bool | None = None,
+    ) -> ConfigModel | None: ...
 
     async def replace(
-        self, key: GatewayKind, data: dict[str, JsonValue]
+        self, gateway_id: int, data: dict[str, JsonValue]
     ) -> ConfigModel | None: ...
 
 

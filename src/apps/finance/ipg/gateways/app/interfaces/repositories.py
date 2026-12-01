@@ -17,10 +17,14 @@ from src.apps.finance.ipg.gateways.domain.models.db import (
 class IConfigRepository(Protocol):
     async def create(self, data: ConfigModel) -> ConfigModel: ...
 
-    async def find(self, key: GatewayKind) -> ConfigModel | None: ...
+    async def find(self, gateway_id: int) -> ConfigModel | None: ...
+
+    async def find_by_kind(
+        self, kind: GatewayKind, *, is_active: bool | None = None
+    ) -> ConfigModel | None: ...
 
     async def replace(
-        self, key: GatewayKind, data: dict[str, JsonValue]
+        self, gateway_id: int, data: dict[str, JsonValue]
     ) -> ConfigModel | None: ...
 
 

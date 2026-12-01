@@ -121,7 +121,7 @@ async def test_manage_crypto_gateways(
     assert config.json()["data"] == {"key": "nowpayments", "configured": True}
     container = cast(AsyncContainer, app.state.dishka_container)
     redis = await container.get(RedisClient | None)
-    key = "finance:crypto:configs:v1:nowpayments"
+    key = "finance:crypto:configs:v2:nowpayments"
     if redis is not None:
         raw = await resolve(redis.client.get(key))
         assert raw is not None and secret not in raw and ipn not in raw
@@ -149,8 +149,10 @@ async def test_manage_crypto_gateways(
     async with container() as scope:
         uow = await scope.get(PGUnitOfWork)
         records = await uow.execute(
-            text("SELECT config FROM tbl_crypto_configs WHERE key = :key"),
-            {"key": "nowpayments"},
+            text(
+                "SELECT config FROM tbl_crypto_configs WHERE gateway_id = :id"
+            ),
+            {"id": id},
         )
         stored = records.scalar_one()
     assert (

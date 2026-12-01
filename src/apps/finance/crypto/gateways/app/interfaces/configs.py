@@ -6,7 +6,10 @@ from pydantic import JsonValue, SecretStr
 
 from src.apps.finance.crypto.gateways.domain.dtos.crud import GatewayConfig
 from src.apps.finance.crypto.gateways.domain.enums.kind import GatewayKind
-from src.apps.finance.crypto.gateways.domain.models.db import ConfigModel
+from src.apps.finance.crypto.gateways.domain.models.db import (
+    ConfigModel,
+    GatewayModel,
+)
 
 
 class IGatewayConfigCodec(Protocol):
@@ -32,12 +35,22 @@ class IGatewayCredentialService(Protocol):
 
 
 class IConfigService(Protocol):
-    async def find(self, key: GatewayKind) -> ConfigModel | None: ...
+    async def find(self, gateway_id: int) -> ConfigModel | None: ...
+
+    async def find_by_kind(self, kind: GatewayKind) -> ConfigModel | None: ...
+
+    async def find_for_gateway(
+        self,
+        gateway_id: int,
+        kind: GatewayKind,
+        *,
+        is_active: bool | None = None,
+    ) -> ConfigModel | None: ...
 
     async def create(self, data: ConfigModel) -> ConfigModel: ...
 
     async def replace(
-        self, key: GatewayKind, data: dict[str, JsonValue]
+        self, gateway: GatewayModel, data: dict[str, JsonValue]
     ) -> ConfigModel: ...
 
 

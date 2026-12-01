@@ -52,5 +52,7 @@ class GatewayCreateService:
                 is_active=data.is_active,
             )
         )
-        await self.configs.create(ConfigModel(key=gateway.kind, config=config))
+        await self.configs.create(
+            ConfigModel(gateway_id=gateway.id, config=config)
+        )
         return gateway

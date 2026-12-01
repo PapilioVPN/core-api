@@ -58,7 +58,7 @@ class GatewaysProvider(Provider):
     def cache(self, redis: RedisClient | None) -> IGatewayConfigCache:
         """Bind the provider-kind cache for encrypted configuration."""
         cache = ConfigCache[GatewayKind, ConfigModel](
-            redis, "finance:ipg:configs:v1", ConfigModel
+            redis, "finance:ipg:configs:v2", ConfigModel
         )
         return cache
 
