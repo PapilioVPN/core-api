@@ -25,3 +25,9 @@ class NodeHealth:
     status: HealthStatus
     last_checked_at: datetime | None
     last_seen_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class HealthRefresh:
+    checked: tuple[NodeHealth, ...]
+    skipped: tuple[int, ...]
