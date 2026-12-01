@@ -13,6 +13,7 @@ from src.apps.finance.crypto.gateways.app.validators.credentials import (
     CredentialValidator,
 )
 from src.apps.finance.crypto.gateways.domain.enums.kind import GatewayKind
+from src.apps.finance.crypto.gateways.domain.models.db import ConfigModel
 
 
 class GatewayCredentialService:
@@ -47,6 +48,14 @@ class GatewayCredentialService:
         api_key = CredentialValidator.key(key)
         return api_key
 
+    async def api_key(
+        self, gateway_id: int, kind: GatewayKind
+    ) -> SecretStr | None:
+        """Read the key of an existing account for a provider callback."""
+        config = await self._find(gateway_id, kind)
+        key = self.codec.open(config.config) if config is not None else None
+        return key
+
     async def webhook(
         self, gateway_id: int, kind: GatewayKind
     ) -> SecretStr | None:
@@ -59,10 +68,19 @@ class GatewayCredentialService:
         Returns:
             The existing signing secret, or None if unavailable.
         """
+        config = await self._find(gateway_id, kind)
+        secret = (
+            self.codec.open_webhook(config.config)
+            if config is not None
+            else None
+        )
+        return secret
+
+    async def _find(
+        self, gateway_id: int, kind: GatewayKind
+    ) -> ConfigModel | None:
         gateway = await self.gateways.find_by_id(gateway_id)
-        secret = None
+        config = None
         if gateway is not None and gateway.kind is kind:
             config = await self.configs.find(kind)
-            if config is not None:
-                secret = self.codec.open_webhook(config.config)
-        return secret
+        return config

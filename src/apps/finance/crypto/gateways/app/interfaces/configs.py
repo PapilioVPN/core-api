@@ -22,6 +22,10 @@ class IGatewayConfigCodec(Protocol):
 class IGatewayCredentialService(Protocol):
     async def get(self, gateway_id: int, kind: GatewayKind) -> SecretStr: ...
 
+    async def api_key(
+        self, gateway_id: int, kind: GatewayKind
+    ) -> SecretStr | None: ...
+
     async def webhook(
         self, gateway_id: int, kind: GatewayKind
     ) -> SecretStr | None: ...
