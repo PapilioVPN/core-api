@@ -10,6 +10,7 @@ from src.apps.finance.crypto.payments.domain.models.db import PaymentModel
 from src.apps.finance.crypto.payments.domain.models.invoice import (
     InvoiceResult,
 )
+from src.apps.finance.crypto.payments.domain.models.verify import VerifyTarget
 
 
 class IPaymentRepository(Protocol):
@@ -28,3 +29,18 @@ class IPaymentRepository(Protocol):
     async def confirm(
         self, evidence: InvoiceConfirmation, *, confirmed_at: datetime
     ) -> PaymentModel | None: ...
+
+    async def confirm_many(
+        self,
+        evidence: tuple[InvoiceConfirmation, ...],
+        *,
+        confirmed_at: datetime,
+    ) -> tuple[PaymentModel, ...]: ...
+
+
+class IVerifyRepository(Protocol):
+    async def claim(
+        self, *, now: datetime, since: datetime, before: datetime, limit: int
+    ) -> tuple[int, ...]: ...
+
+    async def selected(self, ids: list[int]) -> tuple[VerifyTarget, ...]: ...

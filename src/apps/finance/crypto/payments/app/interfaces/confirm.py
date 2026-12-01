@@ -10,3 +10,7 @@ class IConfirmPaymentService(Protocol):
     async def confirm(
         self, evidence: InvoiceConfirmation
     ) -> PaymentModel | None: ...
+
+    async def confirm_many(
+        self, evidence: tuple[InvoiceConfirmation, ...]
+    ) -> tuple[PaymentModel, ...]: ...

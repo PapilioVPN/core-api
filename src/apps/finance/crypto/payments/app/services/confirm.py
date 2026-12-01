@@ -36,3 +36,30 @@ class ConfirmPaymentService:
                 payment_confirmed, PaymentConfirmed(payment_id=payment.id)
             )
         return payment
+
+    @transactional
+    async def confirm_many(
+        self, evidence: tuple[InvoiceConfirmation, ...]
+    ) -> tuple[PaymentModel, ...]:
+        """Confirm the matched pending payments and queue their events.
+
+        Args:
+            evidence: Authenticated provider references and original quotes.
+
+        Returns:
+            Only the payments newly confirmed by this operation.
+        """
+        payments = ()
+        if evidence:
+            payments = await self.payments.confirm_many(
+                evidence, confirmed_at=utc_now()
+            )
+            if payments:
+                await self.outbox.append_batch(
+                    payment_confirmed,
+                    [
+                        PaymentConfirmed(payment_id=item.id)
+                        for item in payments
+                    ],
+                )
+        return payments
