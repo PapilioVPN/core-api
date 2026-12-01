@@ -6,6 +6,9 @@ from typing import Literal
 
 from pydantic import SecretStr
 
+from src.apps.finance.crypto.payments.domain.dtos.confirm import (
+    InvoiceConfirmation,
+)
 from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
 
 
@@ -28,3 +31,17 @@ class InvoiceResult:
     ]
     invoice_ref: str | None = None
     url: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class InvoiceStatusRequest:
+    payment_id: int
+    gateway_id: int
+    invoice_ref: str
+    api_key: SecretStr
+
+
+@dataclass(frozen=True, slots=True)
+class InvoiceStatusResult:
+    status: PaymentStatus
+    evidence: InvoiceConfirmation | None = None

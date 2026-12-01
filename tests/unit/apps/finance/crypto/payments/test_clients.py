@@ -14,6 +14,7 @@ from pydantic import SecretStr
 from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
 from src.apps.finance.crypto.payments.domain.models.invoice import (
     InvoiceRequest,
+    InvoiceStatusRequest,
 )
 from src.apps.finance.crypto.payments.infra.nowpayments.client import (
     NowPaymentsClient,
@@ -119,6 +120,87 @@ async def test_plisio_sends_exact_quote(
         "fixture",
         "https://pay.example/fixture",
     )
+
+
+@pytest.mark.parametrize(
+    ("code", "status", "params", "expected"),
+    [
+        (200, "completed", True, PaymentStatus.CONFIRMED),
+        (200, "completed", False, PaymentStatus.UNKNOWN),
+        (200, "pending", False, PaymentStatus.PENDING),
+        (429, "completed", True, PaymentStatus.UNKNOWN),
+    ],
+)
+async def test_plisio_checks_exact_invoice(
+    code: int, status: str, params: bool, expected: PaymentStatus
+) -> None:
+    def respond(request: Request) -> Response:
+        assert request.method == "GET"
+        assert request.url.path == "/api/v1/operations/fixture"
+        assert request.url.params["api_key"] == "key"
+        row = {"id": "fixture", "type": "invoice", "status": status}
+        data: dict[str, object] = dict(row)
+        if params:
+            data["params"] = {
+                "source_amount": "1.234567890123456789",
+                "source_currency": "USD",
+            }
+        return Response(code, json={"status": "success", "data": data})
+
+    async with connection(respond) as http:
+        result = await PlisioClient(http).check(
+            InvoiceStatusRequest(71, 12, "fixture", SecretStr("key"))
+        )
+    assert result.status is expected
+    if expected is PaymentStatus.CONFIRMED:
+        assert result.evidence is not None
+        assert result.evidence.gateway_id == 12
+        assert result.evidence.invoice_ref == "fixture"
+        assert result.evidence.payment_ref == "fixture"
+        assert result.evidence.quote_amount == Decimal("1.234567890123456789")
+        assert result.evidence.quote_currency == "USD"
+    else:
+        assert result.evidence is None
+
+
+async def test_plisio_checks_only_related_replacement() -> None:
+    def respond(request: Request) -> Response:
+        if request.url.path == "/api/v1/operations/fixture":
+            data = {
+                "id": "fixture",
+                "type": "invoice",
+                "status": "cancelled duplicate",
+            }
+        else:
+            assert request.url.path == "/api/v1/operations"
+            assert request.url.params["search"] == "71"
+            assert request.url.params["status"] == "completed"
+            child = {
+                "id": "child",
+                "parent_id": "fixture",
+                "type": "invoice",
+                "status": "completed",
+                "params": {
+                    "order_number": "71",
+                    "source_amount": "2",
+                    "source_currency": "usd",
+                },
+            }
+            data = {
+                "operations": [
+                    {**child, "id": "unrelated", "parent_id": "other"},
+                    child,
+                ]
+            }
+        return Response(200, json={"status": "success", "data": data})
+
+    async with connection(respond) as http:
+        result = await PlisioClient(http).check(
+            InvoiceStatusRequest(71, 12, "fixture", SecretStr("key"))
+        )
+    assert result.evidence is not None
+    assert result.evidence.invoice_ref == "fixture"
+    assert result.evidence.payment_ref == "child"
 
 
 @pytest.mark.parametrize(
