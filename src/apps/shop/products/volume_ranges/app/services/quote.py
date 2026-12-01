@@ -2,12 +2,12 @@
 
 from papilio.tools.checks import Checks
 
+from src.apps.shop.products.volume_ranges.app.helper.price import RangePrice
 from src.apps.shop.products.volume_ranges.app.interfaces.repositories import (
     IQuoteReader,
 )
-from src.apps.shop.products.volume_ranges.app.validators.price import price_for
 from src.apps.shop.products.volume_ranges.app.validators.quote import (
-    validate_quote,
+    QuoteValidator,
 )
 from src.apps.shop.products.volume_ranges.domain.dtos.quote import QuoteInput
 from src.apps.shop.products.volume_ranges.domain.models.db import (
@@ -41,10 +41,10 @@ class QuoteService(Checks[VolumeRangeModel]):
         rule = self._check_for_existence(
             "volume_bytes", data.volume_bytes, rule
         )
-        validate_quote(rule, data)
+        QuoteValidator.validate_quote(rule, data)
         return RangeQuote(
             range_id=rule.id,
             volume_bytes=data.volume_bytes,
             days=data.days,
-            price=price_for(data.volume_bytes, rule.price_per_gib),
+            price=RangePrice.rials(data.volume_bytes, rule.price_per_gib),
         )

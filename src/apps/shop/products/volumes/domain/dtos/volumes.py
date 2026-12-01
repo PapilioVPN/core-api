@@ -6,7 +6,7 @@ from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import BigIntType, PageType, PerPageType
 from pydantic import Field
 
-ByteCount = Annotated[BigIntType, Field(gt=0, strict=True)]
+from .types import ByteCount
 
 
 class VolumeCreate(BaseDTO):

@@ -1,13 +1,10 @@
 """Validated customer profile writes from the panel."""
 
-from typing import Annotated
-
 from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import MobileType, MStrType
-from pydantic import Field
 from pydantic_core import MISSING
 
-NoteType = Annotated[str, Field(max_length=500)]
+from .types import NoteType
 
 
 class ProfileCreate(BaseDTO):

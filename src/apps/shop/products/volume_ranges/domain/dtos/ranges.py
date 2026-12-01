@@ -1,19 +1,14 @@
 """Validated settings and list inputs for a service's volume ranges."""
 
-from typing import Self
-
 from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import PageType, PerPageType
-from pydantic import model_validator
 
-from src.apps.shop.products.volume_ranges.domain.dtos.units import (
+from src.apps.shop.products.volume_ranges.domain.dtos.types import (
     DayType,
     RateType,
     VolumeInput,
     VolumeType,
 )
-
-from .validators.bounds import validate_days, validate_volume
 
 
 class RangeWrite(BaseDTO):
@@ -25,13 +20,6 @@ class RangeWrite(BaseDTO):
     max_days: DayType | None = None
     step_days: DayType | None = None
     is_active: bool = True
-
-    @model_validator(mode="after")
-    def check_bounds(self) -> Self:
-        """Validate reachable volume and duration bounds."""
-        validate_volume(self.min_bytes, self.max_bytes, self.step_bytes)
-        validate_days(self.min_days, self.max_days, self.step_days)
-        return self
 
 
 class RangeList(BaseDTO):

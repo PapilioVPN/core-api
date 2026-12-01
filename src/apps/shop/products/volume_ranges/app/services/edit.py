@@ -8,8 +8,8 @@ from src.apps.shop.products.services.app.interfaces.services import (
 from src.apps.shop.products.volume_ranges.app.interfaces.services import (
     IVolumeRangeService,
 )
-from src.apps.shop.products.volume_ranges.app.validators.price import (
-    validate_price,
+from src.apps.shop.products.volume_ranges.app.validators.ranges import (
+    RangeValidator,
 )
 from src.apps.shop.products.volume_ranges.domain.dtos.ranges import RangeWrite
 from src.apps.shop.products.volume_ranges.domain.models.db import (
@@ -42,7 +42,7 @@ class RangeCreateService:
             NotFoundException: The owning service is absent.
             ConflictException: A range under that service overlaps.
         """
-        validate_price(data.min_bytes, data.max_bytes, data.price_per_gib)
+        RangeValidator.check(data)
         await self.services.get_by_id(service_id)
         row = await self.ranges.create(
             VolumeRangeModel(
@@ -78,6 +78,6 @@ class RangeReplaceService:
         Returns:
             The updated range.
         """
-        validate_price(data.min_bytes, data.max_bytes, data.price_per_gib)
+        RangeValidator.check(data)
         row = await self.ranges.replace(service_id, id, data)
         return row

@@ -2,7 +2,7 @@
 
 from papilio.schemas.inputs import BaseDTO
 
-from src.apps.shop.products.volume_ranges.domain.dtos.units import (
+from src.apps.shop.products.volume_ranges.domain.dtos.types import (
     DayType,
     VolumeType,
 )

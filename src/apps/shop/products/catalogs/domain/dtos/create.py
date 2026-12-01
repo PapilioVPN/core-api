@@ -3,11 +3,11 @@
 from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import IdType, IntType, MStrType
 
-from src.apps.shop.products.catalogs.domain.dtos.price import Price
 from src.apps.shop.products.catalogs.domain.dtos.terms import (
     DurationRef,
     VolumeRef,
 )
+from src.apps.shop.products.catalogs.domain.dtos.types import Price
 from src.apps.shop.products.catalogs.domain.enums.status import CatalogStatus
 
 
