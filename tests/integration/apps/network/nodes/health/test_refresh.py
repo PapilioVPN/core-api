@@ -16,6 +16,9 @@ from src.apps.network.nodes.health.app.services.read import HealthService
 from src.apps.network.nodes.health.domain.enums.status import HealthStatus
 from src.apps.network.nodes.health.domain.models.check import HealthTarget
 from src.apps.network.nodes.health.infra.grpc.health import HealthGateway
+from src.apps.network.nodes.registry.app.services.archive import (
+    NodeArchiveService,
+)
 from src.apps.network.nodes.registry.app.services.crud import NodeWriteService
 from src.apps.network.nodes.registry.domain.dtos.crud import NodeCreate
 from src.bootstrap.scheduler import create_scheduler
@@ -37,7 +40,7 @@ async def test_refresh(
     ids = []
     async with container() as scope:
         nodes = await scope.get(NodeWriteService)
-        for index in range(5):
+        for index in range(6):
             ids.append(
                 await nodes.create(
                     NodeCreate(
@@ -51,6 +54,8 @@ async def test_refresh(
                     )
                 )
             )
+        archive = await scope.get(NodeArchiveService)
+        await archive.archive(ids[-1].id)
     selected = [node.id for node in ids]
     called: list[int] = []
     entered, release = Event(), Event()
@@ -126,6 +131,7 @@ async def test_refresh(
         "reachable",
         "unchecked",
         "unavailable",
+        "unchecked",
         "unchecked",
         "unchecked",
     ]

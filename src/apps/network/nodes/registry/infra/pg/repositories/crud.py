@@ -7,7 +7,18 @@ from papilio.infra.db.repositories.backends.postgresql import (
 )
 from papilio.schemas.results import PagedType
 from papilio.types.constants import INT64_MAX
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import (
+    BigInteger,
+    ColumnElement,
+    Update,
+    and_,
+    case,
+    cast,
+    func,
+    or_,
+    select,
+    update,
+)
 from sqlmodel import col
 
 from ....domain.dtos.search import NodeSearch
@@ -72,13 +83,47 @@ class NodeRepository(PGPersistenceRepository[NodeModel]):
                     (changed, None), else_=col(table.last_seen_at)
                 ),
             )
-        node = await super().update_by_id(id, updates)
+        node = await self._update_active_by_id(id, updates)
         return node
+
+    async def archive_by_id(self, id: int) -> NodeModel | None:
+        """Archive an active node and retain its identity and history."""
+        node = await self._update_active_by_id(id, self._archive_values())
+        return node
+
+    async def archive_by_ids(self, ids: Sequence[int]) -> Sequence[NodeModel]:
+        """Archive the matching active nodes together in one statement."""
+        table = self.table
+        nodes = await self.update(
+            and_(col(table.id).in_(ids), col(table.archived_at).is_(None)),
+            self._archive_values(),
+        )
+        return nodes
+
+    async def _update_active_by_id(
+        self, id: int, changes: Mapping[str, object]
+    ) -> NodeModel | None:
+        table = self.table
+        stmt: Update = (
+            update(table)
+            .where(col(table.id) == id, col(table.archived_at).is_(None))
+            .values(**changes)
+            .returning(table)
+            .execution_options(
+                populate_existing=True, synchronize_session=False
+            )
+        )
+        result = await self.uow.execute(stmt)
+        return result.scalar_one_or_none()
+
+    @staticmethod
+    def _archive_values() -> Mapping[str, object]:
+        return {"archived_at": func.statement_timestamp(), "is_enabled": False}
 
     async def search(self, data: NodeSearch) -> PagedType[NodeModel]:
         """Match literal name and address substrings and enabled states."""
         table = self.table
-        where = []
+        where: list[ColumnElement[bool]] = [col(table.archived_at).is_(None)]
         if data.q is not None:
             where.append(
                 or_(
@@ -111,21 +156,22 @@ class NodeRepository(PGPersistenceRepository[NodeModel]):
         Returns:
             The updated records for the identities in the database.
         """
-        columns = NodeTable.__table__.c
-        nodes = await self.bulk_update(
-            [
-                {"id": id, "sort_order": value}
-                for id, value in positions.items()
-            ],
-            key_columns=[columns.id],
-            update_columns=[columns.sort_order],
+        table = self.table
+        id = col(table.id)
+        nodes = await self.update(
+            and_(id.in_(positions), col(table.archived_at).is_(None)),
+            {"sort_order": cast(case(dict(positions), value=id), BigInteger)},
         )
         return nodes
 
     async def count_states(self) -> dict[bool, int]:
         """Count existing states independently of the current search."""
-        state = col(self.table.is_enabled)
-        result = await self.uow.execute(
-            select(state, func.count()).group_by(state)
+        table = self.table
+        state = col(table.is_enabled)
+        stmt = (
+            select(state, func.count())
+            .where(col(table.archived_at).is_(None))
+            .group_by(state)
         )
+        result = await self.uow.execute(stmt)
         return {enabled: count for enabled, count in result.tuples()}

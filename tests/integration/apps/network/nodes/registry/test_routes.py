@@ -221,3 +221,64 @@ async def test_registry(client: AsyncClient, headers: dict[str, str]) -> None:
     )
     assert automatic.status_code == 200, automatic.text
     assert automatic.json()["data"]["sort_order"] is None
+
+    assert (await client.delete(path)).status_code == 401
+    archived = await client.delete(path, headers=headers)
+    assert archived.status_code == 200, archived.text
+    inactive = archived.json()["data"]
+    assert inactive["id"] == node_id
+    assert inactive["is_enabled"] is False
+    assert inactive["archived_at"] is not None
+    detail = await client.get(path, headers=headers)
+    assert detail.json()["data"] == inactive
+
+    rejected = await client.patch(
+        path, headers=headers, json={"is_enabled": True}
+    )
+    assert rejected.status_code == 404, rejected.text
+    rejected_order = await client.patch(
+        order,
+        headers=headers,
+        json={
+            "items": [
+                {"id": second_id, "sort_order": 8},
+                {"id": node_id, "sort_order": 9},
+            ]
+        },
+    )
+    assert rejected_order.status_code == 404, rejected_order.text
+
+    batch = await client.request(
+        "DELETE",
+        f"{url}/batch",
+        headers=headers,
+        json={"ids": [node_id, second_id, 9999999]},
+    )
+    assert batch.status_code == 200, batch.text
+    result = batch.json()
+    [retired] = result["data"]
+    assert retired["id"] == second_id
+    assert retired["sort_order"] is None
+    assert retired["archived_at"] is not None
+    assert [error["loc"] for error in result["errors"]] == [
+        ["ids", 0],
+        ["ids", 2],
+    ]
+    repeated = await client.request(
+        "DELETE",
+        f"{url}/batch",
+        headers=headers,
+        json={"ids": [node_id, second_id]},
+    )
+    assert repeated.status_code == 400, repeated.text
+    exceeds_limit = await client.request(
+        "DELETE",
+        f"{url}/batch",
+        headers=headers,
+        json={"ids": list(range(1, 102))},
+    )
+    assert exceeds_limit.status_code == 422, exceeds_limit.text
+    assert (await client.delete(path, headers=headers)).status_code == 404
+    remaining = await client.get(url, headers=headers)
+    assert remaining.status_code == 200, remaining.text
+    assert remaining.json()["meta"] == baseline

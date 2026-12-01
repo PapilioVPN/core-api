@@ -8,6 +8,7 @@ from src.shared.utils.asyncio.threads import ThreadRunner
 from .app.interfaces.credentials import INodeKeyCipher
 from .app.interfaces.repositories import INodeRepository
 from .app.pipelines.batch import NodeBatchPipeline
+from .app.services.archive import NodeArchiveService
 from .app.services.crud import NodeService, NodeWriteService
 from .app.services.order import NodeOrderService
 from .app.services.search import NodeSearchService
@@ -22,6 +23,7 @@ class RegistryProvider(Provider):
     repo = provide(NodeRepository, provides=INodeRepository)
     nodes = provide(NodeService)
     writes = provide(NodeWriteService)
+    archive = provide(NodeArchiveService)
     batch = provide(NodeBatchPipeline, scope=Scope.APP)
     order = provide(NodeOrderService)
     search = provide(NodeSearchService)

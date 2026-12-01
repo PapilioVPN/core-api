@@ -22,6 +22,9 @@ from src.apps.network.nodes.info.domain.models.host import (
     InfoResult,
 )
 from src.apps.network.nodes.info.infra.grpc.host import InfoGateway
+from src.apps.network.nodes.registry.app.services.archive import (
+    NodeArchiveService,
+)
 from src.apps.network.nodes.registry.app.services.crud import NodeWriteService
 from src.apps.network.nodes.registry.domain.dtos.crud import NodeCreate
 from src.apps.network.nodes.registry.domain.models.db import NodeModel
@@ -79,6 +82,16 @@ async def test_stats_schedule(
                 api_key=SecretStr("isolated-node-key"),
             )
         )
+        retired = await nodes.create(
+            NodeCreate(
+                name="Chart archived",
+                address="chart-archived.example.net",
+                port=8443,
+                api_key=SecretStr("isolated-node-key"),
+            )
+        )
+        archive = await scope.get(NodeArchiveService)
+        await archive.archive(retired.id)
         repo = await scope.get(IStatsRepository)
         await store(
             repo,
@@ -97,8 +110,11 @@ async def test_stats_schedule(
 
     entered, release = Event(), Event()
     calls: list[int] = []
+    retired_calls: list[int] = []
 
     async def probe(self: InfoGateway, node: NodeModel) -> InfoResult:
+        if node.id == retired.id:
+            retired_calls.append(node.id)
         if node.id in (ready.id, late.id):
             calls.append(node.id)
             if len(calls) == 2:
@@ -168,6 +184,7 @@ async def test_stats_schedule(
         await wait_for(receiver.callback(task), timeout=5)
 
     assert sorted(calls) == sorted([ready.id, late.id])
+    assert not retired_calls
     since = Window(Period.WEEK, before, now + timedelta(seconds=1), 3600)
     async with container() as scope:
         repo = await scope.get(IStatsRepository)

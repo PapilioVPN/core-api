@@ -172,3 +172,9 @@ async def test_stats(
     assert point["sample_count"] == 2
     assert point["coverage"] == "partial"
     assert point["metrics"]["cpu_percent"] == meta["summary"]["cpu_percent"]
+
+    archived = await client.delete(f"/admin/nodes/{id}", headers=headers)
+    assert archived.status_code == 200, archived.text
+    history = await client.get(url, headers=headers, params={"type": "24h"})
+    assert history.status_code == 200, history.text
+    assert history.json() == body

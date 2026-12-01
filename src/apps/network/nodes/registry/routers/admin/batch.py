@@ -1,4 +1,4 @@
-"""Edit registered nodes independently through the administrator panel."""
+"""Apply batch changes to the node registry from the panel."""
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Depends
@@ -9,7 +9,8 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 )
 
 from ...app.pipelines.batch import NodeBatchPipeline
-from ...domain.dtos.batch import NodePatch
+from ...app.services.archive import NodeArchiveService
+from ...domain.dtos.batch import NodeArchive, NodePatch
 from ..schemas.batch import NodeBatchInput
 from ..schemas.crud import NodeOutput
 
@@ -26,6 +27,17 @@ async def patch_nodes(
 ) -> APIResponse[NodeOutput, None]:
     patches = [NodePatch(item.id, item.changes) for item in data.items]
     batch = await nodes.update(patches)
+    return APIResponse[NodeOutput, None].from_data(
+        [NodeOutput.from_node(node) for node in batch.items],
+        errors=batch.errors,
+    )
+
+
+@router.delete("")
+async def delete_nodes(
+    data: NodeArchive, nodes: FromDishka[NodeArchiveService]
+) -> APIResponse[NodeOutput, None]:
+    batch = await nodes.archive_batch(data.ids)
     return APIResponse[NodeOutput, None].from_data(
         [NodeOutput.from_node(node) for node in batch.items],
         errors=batch.errors,

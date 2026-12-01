@@ -38,6 +38,7 @@ class NodeOutput(BaseOutput):
     is_enabled: bool
     default_timeout: int
     sort_order: int | None
+    archived_at: datetime | None = None
     has_api_key: bool
     has_ca: bool
     created_at: datetime
@@ -55,6 +56,7 @@ class NodeOutput(BaseOutput):
             is_enabled=node.is_enabled,
             default_timeout=node.default_timeout,
             sort_order=node.sort_order,
+            archived_at=node.archived_at,
             has_api_key=node.api_key_ciphertext is not None,
             has_ca=node.ca_pem is not None,
             created_at=node.created_at,
