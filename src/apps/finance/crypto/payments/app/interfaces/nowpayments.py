@@ -2,17 +2,21 @@
 
 from typing import Protocol
 
-from src.apps.finance.crypto.payments.domain.dtos.invoice import InvoiceCreate
+from src.apps.finance.crypto.payments.domain.dtos.invoice import (
+    NowPaymentsInvoiceCreate,
+)
 from src.apps.finance.crypto.payments.domain.models.db import PaymentModel
 from src.apps.finance.crypto.payments.domain.models.invoice import (
-    InvoiceRequest,
     InvoiceResult,
+    NowPaymentsInvoiceRequest,
 )
 
 
 class INowPaymentsClient(Protocol):
-    async def create(self, request: InvoiceRequest) -> InvoiceResult: ...
+    async def create(
+        self, request: NowPaymentsInvoiceRequest
+    ) -> InvoiceResult: ...
 
 
 class INowPaymentsInvoiceService(Protocol):
-    async def create(self, data: InvoiceCreate) -> PaymentModel: ...
+    async def create(self, data: NowPaymentsInvoiceCreate) -> PaymentModel: ...

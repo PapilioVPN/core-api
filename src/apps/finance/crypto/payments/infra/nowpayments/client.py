@@ -7,8 +7,8 @@ from pydantic import ValidationError
 
 from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
 from src.apps.finance.crypto.payments.domain.models.invoice import (
-    InvoiceRequest,
     InvoiceResult,
+    NowPaymentsInvoiceRequest,
 )
 
 from .results import Invoice
@@ -27,7 +27,9 @@ class NowPaymentsClient(BaseGateway):
     def __init__(self, connection: HTTPConnection) -> None:
         super().__init__(connection)
 
-    async def create(self, request: InvoiceRequest) -> InvoiceResult:
+    async def create(
+        self, request: NowPaymentsInvoiceRequest
+    ) -> InvoiceResult:
         """Send exact quote terms and classify the observed invoice outcome."""
         result = InvoiceResult(PaymentStatus.UNKNOWN)
         try:
@@ -39,6 +41,7 @@ class NowPaymentsClient(BaseGateway):
                     "price_currency": request.quote_currency.lower(),
                     "order_id": str(request.payment_id),
                     "order_description": request.description,
+                    "ipn_callback_url": request.callback_url,
                 },
             )
             if response.status_code in _REJECTED:

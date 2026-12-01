@@ -12,7 +12,7 @@ from pydantic import SecretStr
 
 from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
 from src.apps.finance.crypto.payments.domain.models.invoice import (
-    InvoiceRequest,
+    NowPaymentsInvoiceRequest,
 )
 from src.apps.finance.crypto.payments.infra.nowpayments.client import (
     NowPaymentsClient,
@@ -23,9 +23,14 @@ pytestmark = pytest.mark.unit
 
 
 @pytest.fixture
-def invoice() -> InvoiceRequest:
-    return InvoiceRequest(
-        71, Decimal("1.234567890123456789"), "USD", "Example", SecretStr("key")
+def invoice() -> NowPaymentsInvoiceRequest:
+    return NowPaymentsInvoiceRequest(
+        71,
+        Decimal("1.234567890123456789"),
+        "USD",
+        "Example",
+        SecretStr("key"),
+        "https://example.invalid/hooks/crypto/nowpayments/12",
     )
 
 
@@ -46,7 +51,9 @@ async def connection(
         yield client
 
 
-async def test_nowpayments_sends_exact_quote(invoice: InvoiceRequest) -> None:
+async def test_nowpayments_sends_exact_quote(
+    invoice: NowPaymentsInvoiceRequest,
+) -> None:
     def respond(request: Request) -> Response:
         assert request.method == "POST"
         assert request.url.path == "/v1/invoice"
@@ -56,6 +63,7 @@ async def test_nowpayments_sends_exact_quote(invoice: InvoiceRequest) -> None:
             "price_currency": "usd",
             "order_id": "71",
             "order_description": "Example",
+            "ipn_callback_url": "https://example.invalid/hooks/crypto/nowpayments/12",
         }
         return Response(
             201,
@@ -71,7 +79,9 @@ async def test_nowpayments_sends_exact_quote(invoice: InvoiceRequest) -> None:
     )
 
 
-async def test_plisio_sends_exact_quote(invoice: InvoiceRequest) -> None:
+async def test_plisio_sends_exact_quote(
+    invoice: NowPaymentsInvoiceRequest,
+) -> None:
     def respond(request: Request) -> Response:
         assert request.method == "GET"
         assert request.url.path == "/api/v1/invoices/new"
@@ -117,7 +127,7 @@ async def test_plisio_sends_exact_quote(invoice: InvoiceRequest) -> None:
     ],
 )
 async def test_nowpayments_classifies_failure(
-    invoice: InvoiceRequest,
+    invoice: NowPaymentsInvoiceRequest,
     status_code: int,
     payload: dict[str, int | str],
     status: PaymentStatus,
@@ -131,7 +141,7 @@ async def test_nowpayments_classifies_failure(
 
 
 async def test_plisio_distinguishes_rejection_from_timeout(
-    invoice: InvoiceRequest,
+    invoice: NowPaymentsInvoiceRequest,
 ) -> None:
     def timeout(request: Request) -> Response:
         raise ReadTimeout("Fixture timeout", request=request)

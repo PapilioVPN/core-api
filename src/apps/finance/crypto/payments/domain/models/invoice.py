@@ -19,6 +19,11 @@ class InvoiceRequest:
 
 
 @dataclass(frozen=True, slots=True)
+class NowPaymentsInvoiceRequest(InvoiceRequest):
+    callback_url: str
+
+
+@dataclass(frozen=True, slots=True)
 class InvoiceResult:
     status: Literal[
         PaymentStatus.PENDING,

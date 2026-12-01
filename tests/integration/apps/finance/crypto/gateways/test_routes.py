@@ -15,6 +15,7 @@ from papilio.infra.db.uow import PGUnitOfWork
 from papilio.infra.http.connection import HTTPConnection
 from papilio.infra.redis.client import RedisClient, resolve
 from papilio.security.crypto import decrypt
+from pydantic import HttpUrl
 from sqlalchemy import text
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
@@ -31,7 +32,10 @@ from src.apps.finance.crypto.payments.app.interfaces.plisio import (
 from src.apps.finance.crypto.payments.app.interfaces.services import (
     IPaymentService,
 )
-from src.apps.finance.crypto.payments.domain.dtos.invoice import InvoiceCreate
+from src.apps.finance.crypto.payments.domain.dtos.invoice import (
+    InvoiceCreate,
+    NowPaymentsInvoiceCreate,
+)
 from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
 from src.apps.finance.crypto.payments.domain.models.invoice import (
     InvoiceResult,
@@ -182,6 +186,7 @@ async def check_invoices(
         if request.url.host == "api.nowpayments.io":
             assert request.headers["x-api-key"] == nowpayments_key
             body = loads(request.content)
+            assert body["ipn_callback_url"] == str(callback_url)
             id = int(body["order_id"])
         else:
             assert request.url.params["api_key"] == "plisio-test-key"
@@ -216,7 +221,12 @@ async def check_invoices(
             response = Response(503)
         return response
 
-    terms = InvoiceCreate(nowpayments_id, 10_000, quote, "USD", "Invoice test")
+    callback_url = HttpUrl(
+        f"https://example.invalid/hooks/crypto/nowpayments/{nowpayments_id}"
+    )
+    terms = NowPaymentsInvoiceCreate(
+        nowpayments_id, 10_000, quote, "USD", "Invoice test", callback_url
+    )
     plisio_terms = InvoiceCreate(
         plisio_id, 10_000, quote, "USD", "Invoice test"
     )
@@ -227,7 +237,16 @@ async def check_invoices(
         ):
             patch.setattr(connection, "client", http)
             with pytest.raises(ValidationException):
-                await nowpayments.create(plisio_terms)
+                await nowpayments.create(
+                    NowPaymentsInvoiceCreate(
+                        plisio_id,
+                        10_000,
+                        quote,
+                        "USD",
+                        "Invoice test",
+                        callback_url,
+                    )
+                )
             assert calls == []
 
             first = await nowpayments.create(terms)

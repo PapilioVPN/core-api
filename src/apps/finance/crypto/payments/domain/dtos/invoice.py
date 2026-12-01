@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
+from pydantic import HttpUrl
+
 
 @dataclass(frozen=True, slots=True)
 class InvoiceCreate:
@@ -11,3 +13,8 @@ class InvoiceCreate:
     quote_amount: Decimal
     quote_currency: str
     description: str
+
+
+@dataclass(frozen=True, slots=True)
+class NowPaymentsInvoiceCreate(InvoiceCreate):
+    callback_url: HttpUrl
