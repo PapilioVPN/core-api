@@ -1,11 +1,16 @@
 """Persist crypto payments and read scoped provider invoice references."""
 
+from datetime import datetime
+
 from papilio.infra.db.repositories.backends.postgresql import (
     PGPersistenceRepository,
 )
-from sqlalchemy import update
+from sqlalchemy import func, update
 from sqlmodel import col
 
+from src.apps.finance.crypto.payments.domain.dtos.confirm import (
+    InvoiceConfirmation,
+)
 from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
 from src.apps.finance.crypto.payments.domain.models.db import PaymentModel
 from src.apps.finance.crypto.payments.domain.models.invoice import (
@@ -60,6 +65,43 @@ class PaymentRepository(PGPersistenceRepository[PaymentModel]):
                 status=invoice.status,
                 invoice_ref=invoice.invoice_ref,
                 pay_url=invoice.url,
+            )
+            .returning(table)
+            .execution_options(
+                populate_existing=True, synchronize_session=False
+            )
+        )
+        result = await self.uow.execute(stmt)
+        payment = result.scalar_one_or_none()
+        return payment
+
+    async def confirm(
+        self, evidence: InvoiceConfirmation, *, confirmed_at: datetime
+    ) -> PaymentModel | None:
+        """Confirm the pending invoice matching the signed quote.
+
+        Args:
+            evidence: Authenticated provider invoice and payment references.
+            confirmed_at: UTC time when Core recorded the confirmation.
+
+        Returns:
+            The confirmed payment, or None if no pending invoice matched.
+        """
+        table = self.table
+        stmt = (
+            update(table)
+            .where(
+                col(table.gateway_id) == evidence.gateway_id,
+                col(table.invoice_ref) == evidence.invoice_ref,
+                col(table.status) == PaymentStatus.PENDING,
+                col(table.quote_amount) == evidence.quote_amount,
+                func.lower(col(table.quote_currency))
+                == evidence.quote_currency.lower(),
+            )
+            .values(
+                status=PaymentStatus.CONFIRMED,
+                payment_ref=evidence.payment_ref,
+                confirmed_at=confirmed_at,
             )
             .returning(table)
             .execution_options(

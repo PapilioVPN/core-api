@@ -6,6 +6,7 @@ from logging import Filter, LogRecord, getLogger
 from dishka import Provider, Scope, provide
 from papilio.infra.http.connection import HTTPConnection
 
+from .app.interfaces.confirm import IConfirmPaymentService
 from .app.interfaces.nowpayments import (
     INowPaymentsClient,
     INowPaymentsInvoiceService,
@@ -13,10 +14,17 @@ from .app.interfaces.nowpayments import (
 from .app.interfaces.plisio import IPlisioClient, IPlisioInvoiceService
 from .app.interfaces.repositories import IPaymentRepository
 from .app.interfaces.services import IPaymentService
+from .app.interfaces.webhook import (
+    INowPaymentsWebhookCodec,
+    INowPaymentsWebhookService,
+)
 from .app.pipelines.nowpayments import NowPaymentsInvoicePipeline
 from .app.pipelines.plisio import PlisioInvoicePipeline
+from .app.services.confirm import ConfirmPaymentService
 from .app.services.crud import PaymentService
+from .app.services.webhook import NowPaymentsWebhookService
 from .infra.nowpayments.client import NowPaymentsClient
+from .infra.nowpayments.webhook import NowPaymentsWebhookCodec
 from .infra.pg.repositories.crud import PaymentRepository
 from .infra.plisio.client import PlisioClient
 
@@ -31,6 +39,15 @@ class PaymentsProvider(Provider):
 
     repo = provide(PaymentRepository, provides=IPaymentRepository)
     payments = provide(PaymentService, provides=IPaymentService)
+    confirm = provide(ConfirmPaymentService, provides=IConfirmPaymentService)
+    webhook = provide(
+        NowPaymentsWebhookService, provides=INowPaymentsWebhookService
+    )
+    codec = provide(
+        NowPaymentsWebhookCodec,
+        provides=INowPaymentsWebhookCodec,
+        scope=Scope.APP,
+    )
 
     nowpayments_client = provide(
         NowPaymentsClient, provides=INowPaymentsClient, scope=Scope.APP

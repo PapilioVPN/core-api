@@ -1,6 +1,5 @@
 """Verify stored crypto payment terms through the native application scope."""
 
-from collections.abc import AsyncIterator
 from decimal import Decimal
 from typing import cast
 from uuid import uuid4
@@ -8,17 +7,11 @@ from uuid import uuid4
 import pytest
 from dishka import AsyncContainer
 from fastapi import FastAPI
-from httpx import AsyncClient
 from papilio.errors.exceptions import NotFoundException
 from papilio.infra.db.transaction import transaction
-from papilio.infra.db.uow import PGUnitOfWork
-from sqlalchemy import delete
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import col, select
 
 from src.apps.finance.crypto.gateways.domain.enums.kind import GatewayKind
-from src.apps.finance.crypto.gateways.infra.pg.tables import CryptoGatewayTable
 from src.apps.finance.crypto.payments.app.interfaces.repositories import (
     IPaymentRepository,
 )
@@ -27,55 +20,8 @@ from src.apps.finance.crypto.payments.app.interfaces.services import (
 )
 from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
 from src.apps.finance.crypto.payments.domain.models.db import PaymentModel
-from src.apps.finance.crypto.payments.infra.pg.tables import CryptoPaymentTable
 
 pytestmark = pytest.mark.integration
-
-
-@pytest.fixture
-async def gateway_ids(
-    app: FastAPI, client: AsyncClient
-) -> AsyncIterator[dict[GatewayKind, int]]:
-    container = cast(AsyncContainer, app.state.dishka_container)
-    gateways = CryptoGatewayTable
-    payments = CryptoPaymentTable
-    async with container() as scope:
-        uow = await scope.get(PGUnitOfWork)
-        async with transaction():
-            stmt = (
-                insert(gateways)
-                .values(
-                    [
-                        {
-                            "kind": kind,
-                            "title": f"Test {kind.value}",
-                            "is_active": True,
-                        }
-                        for kind in GatewayKind
-                    ]
-                )
-                .on_conflict_do_nothing(index_elements=["kind"])
-                .returning(col(gateways.id))
-            )
-            inserted = await uow.execute(stmt)
-            created = list(inserted.scalars().all())
-            rows = await uow.execute(select(gateways))
-            ids = {row.kind: row.id for row in rows.scalars()}
-    try:
-        yield ids
-    finally:
-        if created:
-            async with container() as scope:
-                uow = await scope.get(PGUnitOfWork)
-                async with transaction():
-                    await uow.execute(
-                        delete(payments).where(
-                            col(payments.gateway_id).in_(created)
-                        )
-                    )
-                    await uow.execute(
-                        delete(gateways).where(col(gateways.id).in_(created))
-                    )
 
 
 async def test_create_and_read_payment(

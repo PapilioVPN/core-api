@@ -1,7 +1,11 @@
 """Persistence operations for stored crypto payments."""
 
+from datetime import datetime
 from typing import Protocol
 
+from src.apps.finance.crypto.payments.domain.dtos.confirm import (
+    InvoiceConfirmation,
+)
 from src.apps.finance.crypto.payments.domain.models.db import PaymentModel
 from src.apps.finance.crypto.payments.domain.models.invoice import (
     InvoiceResult,
@@ -19,4 +23,8 @@ class IPaymentRepository(Protocol):
 
     async def save_invoice(
         self, id: int, invoice: InvoiceResult
+    ) -> PaymentModel | None: ...
+
+    async def confirm(
+        self, evidence: InvoiceConfirmation, *, confirmed_at: datetime
     ) -> PaymentModel | None: ...
