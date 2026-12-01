@@ -1,0 +1,29 @@
+"""Bind registry operations and native persistence to the request."""
+
+from dishka import Provider, Scope, provide
+
+from src.settings.config import CoreSettings
+from src.shared.utils.asyncio.threads import ThreadRunner
+
+from .app.interfaces.credentials import INodeKeyCipher
+from .app.interfaces.repositories import INodeRepository
+from .app.services.crud import NodeService, NodeWriteService
+from .app.services.search import NodeSearchService
+from .infra.crypto.credentials import NodeKeyCipher
+from .infra.pg.repositories.crud import NodeRepository
+
+
+class RegistryProvider(Provider):
+    scope = Scope.REQUEST
+
+    repo = provide(NodeRepository, provides=INodeRepository)
+    nodes = provide(NodeService)
+    writes = provide(NodeWriteService)
+    search = provide(NodeSearchService)
+
+    @provide(scope=Scope.APP)
+    def cipher(
+        self, settings: CoreSettings, threads: ThreadRunner
+    ) -> INodeKeyCipher:
+        """Bind native key protection to the deployment key."""
+        return NodeKeyCipher(settings.crypto, threads)

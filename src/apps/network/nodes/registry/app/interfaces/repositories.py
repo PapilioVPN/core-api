@@ -1,0 +1,23 @@
+"""Persistence operations used by the registry."""
+
+from collections.abc import Mapping
+from typing import Protocol
+
+from papilio.schemas.results import PagedType
+
+from ...domain.dtos.search import NodeSearch
+from ...domain.models.db import NodeModel
+
+
+class INodeRepository(Protocol):
+    async def create(self, data: NodeModel) -> NodeModel: ...
+
+    async def get_by_id(self, id: int) -> NodeModel | None: ...
+
+    async def update_by_id(
+        self, id: int, changes: Mapping[str, object]
+    ) -> NodeModel | None: ...
+
+    async def search(self, data: NodeSearch) -> PagedType[NodeModel]: ...
+
+    async def count_states(self) -> dict[bool, int]: ...
