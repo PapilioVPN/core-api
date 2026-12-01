@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 
+from papilio.errors.exceptions import ConflictException
 from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import IDChecks
 
@@ -9,6 +10,9 @@ from src.apps.finance.crypto.payments.app.interfaces.repositories import (
     IPaymentRepository,
 )
 from src.apps.finance.crypto.payments.domain.models.db import PaymentModel
+from src.apps.finance.crypto.payments.domain.models.invoice import (
+    InvoiceResult,
+)
 
 
 class PaymentService(IDChecks[PaymentModel]):
@@ -79,4 +83,31 @@ class PaymentService(IDChecks[PaymentModel]):
             The stored payment or None when no invoice matches.
         """
         payment = await self.repo.find_by_invoice(gateway_id, invoice_ref)
+        return payment
+
+    @transactional
+    async def save_invoice(
+        self, id: int, invoice: InvoiceResult
+    ) -> PaymentModel:
+        """Record the invoice outcome on the payment that is issuing it.
+
+        Args:
+            id: Stored payment identity.
+            invoice: Classified result of the single provider request.
+
+        Returns:
+            The updated payment.
+
+        Raises:
+            NotFoundException: The payment does not exist.
+            ConflictException: Its issuance outcome has already been saved.
+        """
+        payment = await self.repo.save_invoice(id, invoice)
+        if payment is None:
+            await self.get_by_id(id)
+            raise ConflictException(
+                message="The invoice outcome has already been recorded.",
+                message_code="crypto_invoice_already_recorded",
+                unique_dict={"id": id},
+            )
         return payment

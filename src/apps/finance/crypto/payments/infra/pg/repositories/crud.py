@@ -3,9 +3,14 @@
 from papilio.infra.db.repositories.backends.postgresql import (
     PGPersistenceRepository,
 )
+from sqlalchemy import update
 from sqlmodel import col
 
+from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
 from src.apps.finance.crypto.payments.domain.models.db import PaymentModel
+from src.apps.finance.crypto.payments.domain.models.invoice import (
+    InvoiceResult,
+)
 
 from ..tables import CryptoPaymentTable
 
@@ -30,4 +35,37 @@ class PaymentRepository(PGPersistenceRepository[PaymentModel]):
             col(table.gateway_id) == gateway_id,
             col(table.invoice_ref) == invoice_ref,
         )
+        return payment
+
+    async def save_invoice(
+        self, id: int, invoice: InvoiceResult
+    ) -> PaymentModel | None:
+        """Persist the issuance outcome only on an issuing payment.
+
+        Args:
+            id: Stored payment identity.
+            invoice: Provider status, invoice reference and checkout URL.
+
+        Returns:
+            The updated payment, or None when no issuing payment matches.
+        """
+        table = self.table
+        stmt = (
+            update(table)
+            .where(
+                col(table.id) == id,
+                col(table.status) == PaymentStatus.ISSUING,
+            )
+            .values(
+                status=invoice.status,
+                invoice_ref=invoice.invoice_ref,
+                pay_url=invoice.url,
+            )
+            .returning(table)
+            .execution_options(
+                populate_existing=True, synchronize_session=False
+            )
+        )
+        result = await self.uow.execute(stmt)
+        payment = result.scalar_one_or_none()
         return payment
