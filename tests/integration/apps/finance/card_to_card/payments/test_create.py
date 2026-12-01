@@ -18,7 +18,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 
 from src.apps.finance.banking.banks.domain.models.db import BankModel
-from src.apps.finance.banking.banks.infra.pg.repositories.records import (
+from src.apps.finance.banking.banks.infra.pg.repositories.reads import (
     BankRepository,
 )
 from src.apps.finance.banking.payment_cards.domain.models.db import (

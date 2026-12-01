@@ -20,7 +20,7 @@ from papilio.infra.db.transaction import transaction
 from papilio.utils.dates import utc_now
 
 from src.apps.finance.banking.banks.domain.models.db import BankModel
-from src.apps.finance.banking.banks.infra.pg.repositories.records import (
+from src.apps.finance.banking.banks.infra.pg.repositories.reads import (
     BankRepository,
 )
 from src.apps.finance.banking.payment_cards.domain.models.db import (
