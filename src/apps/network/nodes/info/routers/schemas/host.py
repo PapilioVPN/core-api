@@ -9,28 +9,16 @@ from papilio.errors.outputs import BaseErrorOut
 from papilio.schemas.outputs import BaseOutput
 from pydantic import Field
 
-from ...domain.enums.status import InfoStatus
+from ...domain.enums.status import INFO_MESSAGES, InfoStatus
 from ...domain.models.host import Cpu, InfoResult, Memory, Network, Storage
 
-ERRORS = {
-    InfoStatus.NO_KEY: (
-        HTTPStatus.BAD_REQUEST,
-        "Configure a usable Node API key.",
-    ),
-    InfoStatus.TIMEOUT: (HTTPStatus.GATEWAY_TIMEOUT, "Node did not respond."),
-    InfoStatus.UNAVAILABLE: (
-        HTTPStatus.SERVICE_UNAVAILABLE,
-        "Node host information is unavailable.",
-    ),
-    InfoStatus.REJECTED: (
-        HTTPStatus.BAD_GATEWAY,
-        "Node rejected the request.",
-    ),
-    InfoStatus.UNSUPPORTED: (
-        HTTPStatus.BAD_GATEWAY,
-        "Node does not support host information.",
-    ),
-    InfoStatus.FAILED: (HTTPStatus.BAD_GATEWAY, "Node host request failed."),
+HTTP_ERRORS = {
+    InfoStatus.NO_KEY: HTTPStatus.BAD_REQUEST,
+    InfoStatus.TIMEOUT: HTTPStatus.GATEWAY_TIMEOUT,
+    InfoStatus.UNAVAILABLE: HTTPStatus.SERVICE_UNAVAILABLE,
+    InfoStatus.REJECTED: HTTPStatus.BAD_GATEWAY,
+    InfoStatus.UNSUPPORTED: HTTPStatus.BAD_GATEWAY,
+    InfoStatus.FAILED: HTTPStatus.BAD_GATEWAY,
 }
 
 
@@ -52,13 +40,14 @@ class InfoResponse(APIResponse[HostOutput, None]):
     def from_result(cls, result: InfoResult) -> Self:
         """Build the panel response from the live read's outcome."""
         if result.info is not None:
-            return cls(success=True, data=HostOutput.from_obj(result.info))
-
-        status_code, message = ERRORS[result.status]
-        return cls(
-            success=False,
-            status_code=status_code,
-            error=BaseErrorOut(
-                message=message, message_code=result.status.value
-            ),
-        )
+            response = cls(success=True, data=HostOutput.from_obj(result.info))
+        else:
+            response = cls(
+                success=False,
+                status_code=HTTP_ERRORS[result.status],
+                error=BaseErrorOut(
+                    message=INFO_MESSAGES[result.status],
+                    message_code=result.status.value,
+                ),
+            )
+        return response

@@ -1,5 +1,7 @@
 """Manage registered node identities and their settings."""
 
+from collections.abc import Sequence
+
 from papilio.errors.exceptions import ValidationException
 from papilio.infra.db.tools.conflicts import handle_conflicts
 from papilio.infra.db.tools.decorators import transactional
@@ -22,6 +24,18 @@ class NodeService(IDChecks[NodeModel]):
         """Read a registered node or report a missing identity."""
         node = await self.repo.get_by_id(id)
         return self._check_for_id_existence(id, node)
+
+    async def find_by_ids(self, ids: Sequence[int]) -> Sequence[NodeModel]:
+        """Read the present registry rows for a bounded set of identities.
+
+        Args:
+            ids: Requested registry identities.
+
+        Returns:
+            Stored rows for the identities that exist.
+        """
+        nodes = await self.repo.get_by_ids(ids) if ids else ()
+        return nodes
 
 
 class NodeWriteService(IDChecks[NodeModel]):
