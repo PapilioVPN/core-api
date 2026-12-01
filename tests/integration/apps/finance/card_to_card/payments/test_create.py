@@ -46,7 +46,7 @@ from src.apps.finance.card_to_card.payments.domain.enums.status import (
 from src.apps.finance.card_to_card.payments.infra.pg.repositories.crud import (
     CardPaymentRepository,
 )
-from src.apps.finance.card_to_card.payments.routers.schemas.records import (
+from src.apps.finance.card_to_card.payments.routers.schemas.payments import (
     CardPaymentOutput,
 )
 
