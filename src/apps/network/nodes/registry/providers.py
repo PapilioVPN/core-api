@@ -10,6 +10,7 @@ from .app.interfaces.repositories import INodeRepository
 from .app.services.crud import NodeService, NodeWriteService
 from .app.services.search import NodeSearchService
 from .infra.crypto.credentials import NodeKeyCipher
+from .infra.grpc.channel import NodeChannel
 from .infra.pg.repositories.crud import NodeRepository
 
 
@@ -20,6 +21,7 @@ class RegistryProvider(Provider):
     nodes = provide(NodeService)
     writes = provide(NodeWriteService)
     search = provide(NodeSearchService)
+    channels = provide(NodeChannel, scope=Scope.APP)
 
     @provide(scope=Scope.APP)
     def cipher(
