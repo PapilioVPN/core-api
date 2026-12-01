@@ -1,7 +1,5 @@
 """Read and replace encrypted gateway configuration."""
 
-from collections.abc import Sequence
-
 from papilio.errors.exceptions import ValidationException
 from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import Checks
@@ -38,18 +36,6 @@ class ConfigService(Checks[ConfigModel]):
         """Read the authoritative record for the gateway, if saved."""
         config = await self.repo.find(gateway_id)
         return config
-
-    async def find_many(self, gateway_ids: set[int]) -> Sequence[ConfigModel]:
-        """Read the saved configurations for the specified accounts.
-
-        Args:
-            gateway_ids: Distinct account IDs in the selected payment group.
-
-        Returns:
-            Current configuration records for the matching accounts.
-        """
-        configs = await self.repo.find_many(gateway_ids)
-        return configs
 
     async def find_by_kind(self, kind: GatewayKind) -> ConfigModel | None:
         """Find the configuration by the owning gateway's kind."""

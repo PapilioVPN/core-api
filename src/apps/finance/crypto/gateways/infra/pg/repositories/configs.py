@@ -1,7 +1,5 @@
 """Read and replace encrypted configurations by gateway identity."""
 
-from collections.abc import Sequence
-
 from papilio.infra.db.repositories.backends.postgresql import (
     PGTimestampRepository,
 )
@@ -22,22 +20,6 @@ class ConfigRepository(PGTimestampRepository[ConfigModel]):
         """Read the configuration for a gateway identity, if saved."""
         config = await self.get_one(col(self.table.gateway_id) == gateway_id)
         return config
-
-    async def find_many(self, gateway_ids: set[int]) -> Sequence[ConfigModel]:
-        """Read existing configurations by their gateway primary keys.
-
-        Args:
-            gateway_ids: Distinct account IDs in the selected payment group.
-
-        Returns:
-            Existing configuration records for those accounts.
-        """
-        configs = (
-            await self.get_all(col(self.table.gateway_id).in_(gateway_ids))
-            if gateway_ids
-            else ()
-        )
-        return configs
 
     async def find_by_kind(self, kind: GatewayKind) -> ConfigModel | None:
         """Read a configuration by the kind of its owning gateway."""

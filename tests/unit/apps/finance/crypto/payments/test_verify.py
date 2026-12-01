@@ -1,4 +1,4 @@
-"""Bind each scheduled invoice to its own account credentials."""
+"""Use the unique Plisio account for a scheduled group."""
 
 from unittest.mock import AsyncMock, call
 
@@ -9,6 +9,7 @@ from pydantic import SecretStr
 from src.apps.finance.crypto.gateways.app.interfaces.configs import (
     IGatewayCredentialService,
 )
+from src.apps.finance.crypto.gateways.domain.enums.kind import GatewayKind
 from src.apps.finance.crypto.payments.app.interfaces.repositories import (
     IVerifyRepository,
 )
@@ -26,20 +27,17 @@ from src.apps.finance.crypto.payments.domain.models.verify import VerifyTarget
 pytestmark = pytest.mark.unit
 
 
-async def test_plisio_checks_each_invoice_with_its_own_key() -> None:
+@pytest.mark.parametrize("configured", [True, False])
+async def test_plisio_checks_with_one_provider_key(configured: bool) -> None:
     targets = (
-        VerifyTarget(1, 21, "missing-key"),
-        VerifyTarget(2, 22, "second"),
-        VerifyTarget(3, 23, "third"),
-        VerifyTarget(4, 22, "same-gateway"),
+        VerifyTarget(1, 21, "first"),
+        VerifyTarget(2, 21, "second"),
     )
-    second_key = SecretStr("second-key")
-    third_key = SecretStr("third-key")
+    key = SecretStr("provider-key")
     repo = AsyncMock()
     repo.selected.return_value = targets
-    credentials = AsyncMock()
-    credentials.api_key.return_value = None
-    credentials.api_keys.return_value = {22: second_key, 23: third_key}
+    credentials = AsyncMock(spec=IGatewayCredentialService)
+    credentials.api_key_by_kind.return_value = key if configured else None
     client = AsyncMock()
     client.check.return_value = InvoiceStatusResult(PaymentStatus.PENDING)
 
@@ -55,15 +53,16 @@ async def test_plisio_checks_each_invoice_with_its_own_key() -> None:
     finally:
         await container.close()
 
-    credentials.api_keys.assert_awaited_once_with({21, 22, 23})
-    assert client.check.await_args_list == [
-        call(InvoiceStatusRequest(2, 22, "second", second_key)),
-        call(InvoiceStatusRequest(3, 23, "third", third_key)),
-        call(InvoiceStatusRequest(4, 22, "same-gateway", second_key)),
-    ]
+    credentials.api_key_by_kind.assert_awaited_once_with(GatewayKind.PLISIO)
+    if configured:
+        assert client.check.await_args_list == [
+            call(InvoiceStatusRequest(1, 21, "first", key)),
+            call(InvoiceStatusRequest(2, 21, "second", key)),
+        ]
+    else:
+        client.check.assert_not_awaited()
+    status = PaymentStatus.PENDING if configured else PaymentStatus.UNKNOWN
     assert [(item.id, item.result.status) for item in result.checked] == [
-        (1, PaymentStatus.UNKNOWN),
-        (2, PaymentStatus.PENDING),
-        (3, PaymentStatus.PENDING),
-        (4, PaymentStatus.PENDING),
+        (1, status),
+        (2, status),
     ]

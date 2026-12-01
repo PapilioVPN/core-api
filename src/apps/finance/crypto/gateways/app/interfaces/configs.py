@@ -1,6 +1,5 @@
 """Contracts for encrypted gateway credentials and configuration records."""
 
-from collections.abc import Sequence
 from typing import Protocol
 
 from pydantic import JsonValue, SecretStr
@@ -30,9 +29,7 @@ class IGatewayCredentialService(Protocol):
         self, gateway_id: int, kind: GatewayKind
     ) -> SecretStr | None: ...
 
-    async def api_keys(
-        self, gateway_ids: set[int]
-    ) -> dict[int, SecretStr]: ...
+    async def api_key_by_kind(self, kind: GatewayKind) -> SecretStr | None: ...
 
     async def webhook(
         self, gateway_id: int, kind: GatewayKind
@@ -41,10 +38,6 @@ class IGatewayCredentialService(Protocol):
 
 class IConfigService(Protocol):
     async def find(self, gateway_id: int) -> ConfigModel | None: ...
-
-    async def find_many(
-        self, gateway_ids: set[int]
-    ) -> Sequence[ConfigModel]: ...
 
     async def find_by_kind(self, kind: GatewayKind) -> ConfigModel | None: ...
 
