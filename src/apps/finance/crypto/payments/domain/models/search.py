@@ -1,12 +1,10 @@
-"""A crypto payment page and options over the same search text."""
+"""Filter options for the Finance payment collection."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from papilio.schemas.results import PagedType
-
 from ..enums.status import PaymentStatus
-from .db import PaymentModel
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,9 +15,7 @@ class GatewayOption:
 
 
 @dataclass(frozen=True, slots=True)
-class PaymentOptions:
-    gateways: list[GatewayOption]
-    statuses: dict[PaymentStatus, int]
+class PaymentBounds:
     min_amount: int | None
     max_amount: int | None
     first: datetime | None
@@ -27,6 +23,7 @@ class PaymentOptions:
 
 
 @dataclass(frozen=True, slots=True)
-class PaymentSearchResult:
-    page: PagedType[PaymentModel]
-    options: PaymentOptions
+class PaymentOptions:
+    gateways: Sequence[GatewayOption]
+    statuses: dict[PaymentStatus, int]
+    bounds: PaymentBounds

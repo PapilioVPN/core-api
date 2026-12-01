@@ -1,6 +1,5 @@
 """Variant-style filters and paging for Finance payment search."""
 
-from datetime import timedelta
 from typing import Annotated, Literal
 
 from papilio.api.responses.meta import FilterMeta, PagerMeta, SortMeta
@@ -9,16 +8,6 @@ from papilio.types.enums import FilterType
 from pydantic import Field
 
 from ...domain.enums.status import PaymentStatus
-from ...domain.models.search import PaymentOptions
-
-_LABELS = {
-    PaymentStatus.ISSUING: "در حال صدور",
-    PaymentStatus.PENDING: "در انتظار پرداخت",
-    PaymentStatus.CONFIRMED: "تأییدشده",
-    PaymentStatus.REJECTED: "ردشده",
-    PaymentStatus.EXPIRED: "منقضی‌شده",
-    PaymentStatus.UNKNOWN: "نامشخص",
-}
 
 
 class OptionOutput(BaseOutput):
@@ -58,35 +47,3 @@ class PaymentMeta(BaseOutput):
     pager: PagerMeta
     filters: list[FilterOutput]
     sorts: SortMeta
-
-
-class PaymentFilters:
-    @staticmethod
-    def build(options: PaymentOptions) -> list[FilterOutput]:
-        """Render options, inclusive rial bounds and UTC Unix-second bounds."""
-        upper = (
-            options.last + timedelta(microseconds=1) if options.last else None
-        )
-        return [
-            TermOutput(
-                key="gateway_id",
-                title="درگاه",
-                options=OptionOutput.from_objs(options.gateways),
-            ),
-            TermOutput(
-                key="status",
-                title="وضعیت",
-                options=[
-                    OptionOutput(id=status, label=_LABELS[status], count=count)
-                    for status in PaymentStatus
-                    if (count := options.statuses.get(status)) is not None
-                ],
-            ),
-            AmountOutput(
-                minimum=options.min_amount, maximum=options.max_amount
-            ),
-            TimeOutput(
-                minimum=options.first.timestamp() if options.first else None,
-                maximum=upper.timestamp() if upper else None,
-            ),
-        ]

@@ -19,8 +19,9 @@ from ...app.interfaces.services import IPaymentService
 from ...domain.dtos.nowpayments import VerifyPayment
 from ...domain.dtos.search import PaymentSearch
 from ...domain.enums.sort import PaymentSort
+from ..mappers.filters import PaymentFilterOutputMapper
 from ..schemas.payments import PaymentOutput, VerifyAccepted
-from ..schemas.search import PaymentFilters, PaymentMeta
+from ..schemas.search import PaymentMeta
 
 router = APIRouter(
     prefix="/admin/crypto/payments",
@@ -33,15 +34,16 @@ async def get_payments(
     data: Annotated[PaymentSearch, Query()],
     service: FromDishka[IPaymentSearchService],
 ) -> APIResponse[PaymentOutput, PaymentMeta]:
-    result = await service.search(data)
+    page = await service.search(data)
+    options = await service.get_options()
     return APIResponse[PaymentOutput, PaymentMeta](
         success=True,
-        data=PaymentOutput.from_objs(result.page.items),
+        data=PaymentOutput.from_objs(page.items),
         meta=PaymentMeta(
             pager=PagerMeta.from_total(
-                data.page, data.per_page, result.page.total_items
+                data.page, data.per_page, page.total_items
             ),
-            filters=PaymentFilters.build(result.options),
+            filters=PaymentFilterOutputMapper.build(options),
             sorts=SortMeta.of(PaymentSort),
         ),
     )

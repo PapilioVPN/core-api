@@ -1,14 +1,23 @@
 """Persistence operations for stored crypto payments."""
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Protocol
+
+from papilio.schemas.results import PagedType
 
 from src.apps.finance.crypto.payments.domain.dtos.confirm import (
     InvoiceConfirmation,
 )
+from src.apps.finance.crypto.payments.domain.dtos.search import PaymentSearch
+from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
 from src.apps.finance.crypto.payments.domain.models.db import PaymentModel
 from src.apps.finance.crypto.payments.domain.models.invoice import (
     InvoiceResult,
+)
+from src.apps.finance.crypto.payments.domain.models.search import (
+    GatewayOption,
+    PaymentBounds,
 )
 from src.apps.finance.crypto.payments.domain.models.verify import VerifyTarget
 
@@ -44,3 +53,17 @@ class IVerifyRepository(Protocol):
     ) -> tuple[int, ...]: ...
 
     async def selected(self, ids: list[int]) -> tuple[VerifyTarget, ...]: ...
+
+
+class IPaymentSearchReader(Protocol):
+    async def search(
+        self, data: PaymentSearch, *, limit: int, offset: int
+    ) -> PagedType[PaymentModel]: ...
+
+
+class IPaymentFilterReader(Protocol):
+    async def get_gateways(self) -> Sequence[GatewayOption]: ...
+
+    async def get_statuses(self) -> dict[PaymentStatus, int]: ...
+
+    async def get_bounds(self) -> PaymentBounds: ...
