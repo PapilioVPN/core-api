@@ -26,6 +26,7 @@ class NodeModel(PersistenceEntity):
     )
     sort_order: int | None = BigIntField(default=None, nullable=True)
     archived_at: datetime | None = TimestampField(default=None, nullable=True)
+    connection_revision: int = BigIntField(default=1, server_default=text("1"))
     api_key_ciphertext: str | None = Field(
         nullable=True, default=None, repr=False, sa_type=Text
     )

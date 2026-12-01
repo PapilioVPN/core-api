@@ -3,7 +3,6 @@
 from datetime import datetime
 
 from papilio.infra.db.schema.fields import (
-    BigIntField,
     CharField,
     TimestampField,
 )
@@ -26,7 +25,6 @@ class NodeTable(NodeModel, BaseTable, table=True):
             postgresql_where=text("is_enabled"),
         ),
     )
-    connection_revision: int = BigIntField(default=1, server_default=text("1"))
     connection_status: str = CharField(
         12, default="unchecked", server_default=text("'unchecked'")
     )
