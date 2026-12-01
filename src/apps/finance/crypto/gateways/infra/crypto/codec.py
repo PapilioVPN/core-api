@@ -1,12 +1,13 @@
 """Seal provider credentials with the Papilio deployment key."""
 
 from papilio.core.config import CryptoConfig
-from papilio.security.crypto import encrypt
-from pydantic import JsonValue
+from papilio.security.crypto import decrypt, encrypt
+from pydantic import JsonValue, SecretStr, TypeAdapter
 
 from src.apps.finance.crypto.gateways.domain.dtos.crud import GatewayConfig
 
 _SAMPLE_KEY = "replace-with-private-encryption-key"
+_CIPHERTEXT = TypeAdapter(str)
 
 
 class GatewayConfigCodec:
@@ -33,3 +34,25 @@ class GatewayConfigCodec:
                     data.ipn_secret.get_secret_value(), self.key
                 )
         return config
+
+    def open(self, config: dict[str, JsonValue]) -> SecretStr | None:
+        """Recover the API key from the encrypted gateway configuration.
+
+        Args:
+            config: Stored provider settings.
+
+        Returns:
+            The API key or None when the ciphertext is missing or unreadable.
+        """
+        api_key = None
+        if self.key is not None:
+            try:
+                token = _CIPHERTEXT.validate_python(
+                    config.get("api_key"), strict=True
+                )
+                value = decrypt(token, self.key)
+                if value:
+                    api_key = SecretStr(value)
+            except ValueError:
+                pass
+        return api_key

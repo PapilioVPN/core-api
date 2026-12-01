@@ -12,6 +12,7 @@ from .app.interfaces.configs import (
     IConfigService,
     IGatewayConfigCache,
     IGatewayConfigCodec,
+    IGatewayCredentialService,
 )
 from .app.interfaces.repositories import (
     IConfigRepository,
@@ -25,6 +26,7 @@ from .app.services.configs import (
     ReplaceGatewayConfigService,
 )
 from .app.services.create import CreateGatewayService
+from .app.services.credentials import GatewayCredentialService
 from .app.services.crud import GatewayService
 from .app.services.search import GatewaySearchService
 from .infra.crypto.codec import GatewayConfigCodec
@@ -42,6 +44,9 @@ class GatewaysProvider(Provider):
 
     gateways = provide(GatewayService, provides=IGatewayService)
     config_records = provide(ConfigService, provides=IConfigService)
+    credentials = provide(
+        GatewayCredentialService, provides=IGatewayCredentialService
+    )
     search = provide(GatewaySearchService)
     create = provide(CreateGatewayService)
     config_reader = provide(GatewayConfigReaderService)

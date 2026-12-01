@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from pydantic import JsonValue
+from pydantic import JsonValue, SecretStr
 
 from src.apps.finance.crypto.gateways.domain.dtos.crud import GatewayConfig
 from src.apps.finance.crypto.gateways.domain.enums.kind import GatewayKind
@@ -11,6 +11,12 @@ from src.apps.finance.crypto.gateways.domain.models.db import ConfigModel
 
 class IGatewayConfigCodec(Protocol):
     def seal(self, data: GatewayConfig) -> dict[str, JsonValue] | None: ...
+
+    def open(self, config: dict[str, JsonValue]) -> SecretStr | None: ...
+
+
+class IGatewayCredentialService(Protocol):
+    async def get(self, gateway_id: int, kind: GatewayKind) -> SecretStr: ...
 
 
 class IConfigService(Protocol):
