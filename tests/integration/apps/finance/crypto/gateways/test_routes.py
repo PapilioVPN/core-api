@@ -22,8 +22,11 @@ from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
-from src.apps.finance.crypto.nowpayments.app.interfaces.invoice import (
+from src.apps.finance.crypto.payments.app.interfaces.nowpayments import (
     INowPaymentsInvoiceService,
+)
+from src.apps.finance.crypto.payments.app.interfaces.plisio import (
+    IPlisioInvoiceService,
 )
 from src.apps.finance.crypto.payments.app.interfaces.services import (
     IPaymentService,
@@ -32,9 +35,6 @@ from src.apps.finance.crypto.payments.domain.dtos.invoice import InvoiceCreate
 from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
 from src.apps.finance.crypto.payments.domain.models.invoice import (
     InvoiceResult,
-)
-from src.apps.finance.crypto.plisio.app.interfaces.invoice import (
-    IPlisioInvoiceService,
 )
 from src.settings.config import CoreSettings
 

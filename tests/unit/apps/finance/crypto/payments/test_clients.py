@@ -10,14 +10,14 @@ from httpx import AsyncClient, MockTransport, ReadTimeout, Request, Response
 from papilio.infra.http.connection import HTTPConnection
 from pydantic import SecretStr
 
-from src.apps.finance.crypto.nowpayments.infra.client import (
-    NowPaymentsClient,
-)
 from src.apps.finance.crypto.payments.domain.enums.status import PaymentStatus
 from src.apps.finance.crypto.payments.domain.models.invoice import (
     InvoiceRequest,
 )
-from src.apps.finance.crypto.plisio.infra.client import PlisioClient
+from src.apps.finance.crypto.payments.infra.nowpayments.client import (
+    NowPaymentsClient,
+)
+from src.apps.finance.crypto.payments.infra.plisio.client import PlisioClient
 
 pytestmark = pytest.mark.unit
 

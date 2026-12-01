@@ -18,7 +18,7 @@ from src.apps.finance.crypto.payments.domain.models.invoice import (
     InvoiceResult,
 )
 
-from ..interfaces.invoice import IPlisioClient
+from ..interfaces.plisio import IPlisioClient
 
 
 class PlisioInvoicePipeline:
