@@ -10,6 +10,7 @@ from .app.interfaces.confirm import IConfirmPaymentService
 from .app.interfaces.nowpayments import (
     INowPaymentsClient,
     INowPaymentsInvoiceService,
+    INowPaymentsVerifyService,
 )
 from .app.interfaces.plisio import IPlisioClient, IPlisioInvoiceService
 from .app.interfaces.repositories import IPaymentRepository, IVerifyRepository
@@ -20,7 +21,10 @@ from .app.interfaces.webhook import (
     IPlisioWebhookCodec,
     IPlisioWebhookService,
 )
-from .app.pipelines.nowpayments import NowPaymentsInvoicePipeline
+from .app.pipelines.nowpayments import (
+    NowPaymentsInvoicePipeline,
+    NowPaymentsVerifyPipeline,
+)
 from .app.pipelines.plisio import PlisioInvoicePipeline
 from .app.pipelines.verify import VerifyPipeline
 from .app.services.confirm import ConfirmPaymentService
@@ -70,6 +74,11 @@ class PaymentsProvider(Provider):
     nowpayments = provide(
         NowPaymentsInvoicePipeline,
         provides=INowPaymentsInvoiceService,
+        scope=Scope.APP,
+    )
+    nowpayments_verify = provide(
+        NowPaymentsVerifyPipeline,
+        provides=INowPaymentsVerifyService,
         scope=Scope.APP,
     )
     plisio = provide(

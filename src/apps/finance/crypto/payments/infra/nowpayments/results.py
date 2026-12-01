@@ -27,3 +27,9 @@ class FinishedNotice(BaseModel):
     payment_id: ProviderReference
     price_amount: Annotated[Decimal, Field(gt=0)]
     price_currency: Annotated[str, Field(min_length=1, max_length=12)]
+
+
+class PaymentStatusResponse(Notice):
+    payment_id: ProviderReference
+    price_amount: Annotated[Decimal, Field(gt=0)]
+    price_currency: Annotated[str, Field(min_length=1, max_length=12)]
