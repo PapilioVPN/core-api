@@ -1,4 +1,4 @@
-"""Count gateway facet values before selected filters."""
+"""Count filter options for all saved crypto gateways."""
 
 from papilio.infra.db.repositories.backends.postgresql import PGReader
 from sqlalchemy import func, select
@@ -13,11 +13,8 @@ from ..tables import CryptoGatewayTable
 
 
 class GatewayFilterReader(PGReader):
-    async def get_options(self, q: str | None) -> GatewayOptions:
-        """Count gateway kinds and activity across title matches.
-
-        Args:
-            q: Optional literal title search.
+    async def get_options(self) -> GatewayOptions:
+        """Count gateway kinds and activity across all saved gateways.
 
         Returns:
             Counts per observed kind and activity state.
@@ -26,8 +23,6 @@ class GatewayFilterReader(PGReader):
         kind = col(table.kind)
         active = col(table.is_active)
         stmt = select(kind, active, func.count()).group_by(kind, active)
-        if q is not None:
-            stmt = stmt.where(col(table.title).icontains(q, autoescape=True))
         rows = await self.uow.execute(stmt)
         kinds: dict[GatewayKind, int] = {}
         states: dict[bool, int] = {}

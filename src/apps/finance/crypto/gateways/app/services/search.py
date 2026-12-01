@@ -17,14 +17,14 @@ class GatewaySearchService:
         self.filters = filters
 
     async def search(self, data: GatewayList) -> GatewaySearchResult:
-        """Return the filtered page and options over the same title search.
+        """Return the filtered page and options for all saved gateways.
 
         Args:
             data: Validated title, filters and pagination.
 
         Returns:
-            The gateway page and filter counts before selections.
+            The gateway page and collection-wide filter counts.
         """
         page = await self.gateways.list(data)
-        options = await self.filters.get_options(data.q)
+        options = await self.filters.get_options()
         return GatewaySearchResult(page=page, options=options)

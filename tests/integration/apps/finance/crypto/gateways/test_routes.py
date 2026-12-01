@@ -107,13 +107,15 @@ async def test_manage_crypto_gateways(
     facets = {item["key"]: item for item in meta["filters"]}
     assert facets["kind"]["type"] == "checkbox"
     assert facets["kind"]["options"] == [
-        {"id": "nowpayments", "label": "NOWPayments", "count": 1}
+        {"id": "nowpayments", "label": "NOWPayments", "count": 1},
+        {"id": "plisio", "label": "Plisio", "count": 1},
     ]
     expanded = await client.get(
         GATEWAYS, params=[("kind", "nowpayments"), ("kind", "plisio")]
     )
     assert expanded.status_code == 200, expanded.text
     assert expanded.json()["meta"]["pager"]["total_items"] == 2
+    assert expanded.json()["meta"]["filters"] == meta["filters"]
 
     config_path = f"{GATEWAYS}/nowpayments/config"
     config = await client.get(config_path)
