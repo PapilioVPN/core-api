@@ -6,8 +6,8 @@ from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import IntType, MediaUrlType, MStrType
 from pydantic import Field
 
-from src.apps.finance.banking.banks.domain.dtos.code import BankCodeType
-from src.apps.finance.banking.card_prefixes.domain.dtos.prefix import (
+from src.apps.finance.banking.banks.domain.dtos.types import BankCodeType
+from src.apps.finance.banking.card_prefixes.domain.dtos.types import (
     CardPrefixType,
 )
 

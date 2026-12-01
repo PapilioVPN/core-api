@@ -3,17 +3,17 @@
 from typing import Annotated
 
 from papilio.schemas.inputs import BaseDTO
-from papilio.types.aliases import IdType, PageType, PerPageType, RialType
+from papilio.types.aliases import IdType, PageType, PerPageType
 from pydantic import AwareDatetime, Field
 
-from src.apps.finance.banking.payment_cards.domain.dtos.number import (
+from src.apps.finance.banking.payment_cards.domain.dtos.types import (
     CardNumberType,
 )
 from src.apps.finance.card_to_card.transfers.domain.enums.source import (
     TransferSource,
 )
 
-Amount = Annotated[RialType, Field(gt=0)]
+from .types import Amount
 
 
 class TransferCreate(BaseDTO):

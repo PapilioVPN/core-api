@@ -6,12 +6,9 @@ from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Depends
 from papilio.api.responses.envelope import APIResponse
 
-from src.apps.finance.card_to_card.transfers.domain.dtos.transfers import (
-    HookTransferCreate,
-)
-
 from ....api_keys.routers.dependencies.identity import require_api_key
 from ...app.interfaces.writes import IHookTransferService
+from ..schemas.inputs import HookTransferInput
 from ..schemas.transfers import TransferOutput
 
 router = APIRouter(
@@ -21,7 +18,7 @@ router = APIRouter(
 
 @router.post("", status_code=201)
 async def post_bank_transfer(
-    data: HookTransferCreate,
+    data: HookTransferInput,
     key_id: Annotated[int, Depends(require_api_key)],
     command: FromDishka[IHookTransferService],
 ) -> APIResponse[TransferOutput, None]:

@@ -137,6 +137,13 @@ async def test_transfer_routes(app: FastAPI, client: AsyncClient) -> None:
         credential = issued.json()["data"]
         key_id = credential["api_key"]["id"]
         headers = {"X-API-Key": credential["key"]}
+        invalid_number = "0000000000000019"
+        rejected = await client.post(
+            HOOK, headers=headers, json=data | {"card_number": invalid_number}
+        )
+        assert rejected.status_code == 422, rejected.text
+        assert invalid_number not in rejected.text
+
         transferred_at = now - timedelta(minutes=5)
         result = await client.post(
             HOOK,

@@ -7,7 +7,7 @@ from papilio.api.responses.envelope import APIResponse
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
-from src.apps.finance.banking.card_prefixes.domain.dtos.prefix import (
+from src.apps.finance.banking.card_prefixes.domain.dtos.types import (
     CardPrefixType,
 )
 

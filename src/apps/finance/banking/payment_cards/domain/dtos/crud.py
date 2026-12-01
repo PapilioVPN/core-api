@@ -4,7 +4,7 @@ from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import IdType, MStrType, PageType, PerPageType
 from pydantic_core import MISSING
 
-from src.apps.finance.banking.payment_cards.domain.dtos.number import (
+from src.apps.finance.banking.payment_cards.domain.dtos.types import (
     CardNumberType,
 )
 

@@ -16,7 +16,7 @@ from src.apps.finance.banking.card_prefixes.domain.dtos.crud import (
     CardPrefixList,
     CardPrefixUpdate,
 )
-from src.apps.finance.banking.card_prefixes.domain.dtos.prefix import (
+from src.apps.finance.banking.card_prefixes.domain.dtos.types import (
     CardPrefixType,
 )
 
