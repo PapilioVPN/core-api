@@ -12,7 +12,7 @@ import pytest
 from dishka import AsyncContainer
 from fastapi import FastAPI
 from httpx import AsyncClient, Response
-from papilio.infra.db.uow import PGUnitOfWork
+from papilio.infra.db.uow import PGUnitOfWork, UnitOfWork
 from pydantic import SecretStr
 from sqlalchemy import select
 
@@ -108,6 +108,7 @@ async def test_verify_nowpayments(
     async def get(
         self: NowPaymentsClient, path: str, *, headers: dict[str, str]
     ) -> Response:
+        assert UnitOfWork.current() is None
         assert path == f"/payment/{ref}"
         assert headers == {"x-api-key": api_key.get_secret_value()}
         if delay:
@@ -130,7 +131,12 @@ async def test_verify_nowpayments(
 
     status = 429
     unavailable = await client.patch(path, json=data)
-    assert unavailable.status_code == 503
+    assert unavailable.status_code == 400
+    assert unavailable.json()["success"] is False
+    assert (
+        unavailable.json()["error"]["message_code"]
+        == "nowpayments_status_unavailable"
+    )
     status = 404
     missing = await client.patch(path, json=data)
     assert missing.status_code == 404

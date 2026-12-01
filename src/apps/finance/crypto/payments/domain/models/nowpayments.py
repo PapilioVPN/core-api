@@ -17,4 +17,4 @@ class StatusResult:
 @dataclass(frozen=True, slots=True)
 class VerifyResult:
     payment: PaymentModel
-    provider_status: str | None
+    provider_status: str

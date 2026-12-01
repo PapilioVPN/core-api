@@ -116,11 +116,12 @@ class NowPaymentsVerifyPipeline:
             data: Validated NOWPayments payment ID from the dashboard.
 
         Returns:
-            The current payment and observed provider status, if available.
+            The current payment and observed provider status.
 
         Raises:
             NotFoundException: The internal or provider payment is absent.
-            ValidationException: The account or provider evidence is invalid.
+            ValidationException: The account or evidence is invalid, or the
+                provider status could not be read.
             ConflictException: The payment cannot accept the confirmation.
         """
         payment, key = await self._target(id)
@@ -135,17 +136,23 @@ class NowPaymentsVerifyPipeline:
                 identifier="payment_id",
                 identifier_value=data.payment_id,
             )
-        if observation.provider_status is not None:
-            evidence = PaymentValidator.evidence(
-                payment, data.payment_id, observation.evidence
+        provider_status = observation.provider_status
+        if provider_status is None:
+            raise ValidationException(
+                message="The NOWPayments status could not be read.",
+                message_code="nowpayments_status_unavailable",
+                loc=[],
             )
-            payment = await self._apply(
-                id,
-                evidence
-                if observation.status is PaymentStatus.CONFIRMED
-                else None,
-            )
-        return VerifyResult(payment, observation.provider_status)
+        evidence = PaymentValidator.evidence(
+            payment, data.payment_id, observation.evidence
+        )
+        payment = await self._apply(
+            id,
+            evidence
+            if observation.status is PaymentStatus.CONFIRMED
+            else None,
+        )
+        return VerifyResult(payment, provider_status)
 
     @request_scoped
     async def _target(
