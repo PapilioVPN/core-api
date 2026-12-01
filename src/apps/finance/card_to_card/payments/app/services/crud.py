@@ -2,19 +2,19 @@
 
 from datetime import datetime
 
-from papilio.errors.exceptions import ConflictException, ValidationException
+from papilio.errors.exceptions import ConflictException
 from papilio.infra.db.tools.decorators import transactional
 from papilio.tools.checks import IDChecks
 from papilio.utils.dates import utc_now
 
+from src.apps.finance.card_to_card.payments.app.validators.review import (
+    PaymentReviewValidator,
+)
 from src.apps.finance.card_to_card.payments.domain.dtos.payments import (
     CardPaymentCreate,
 )
 from src.apps.finance.card_to_card.payments.domain.enums.mode import (
     PaymentMode,
-)
-from src.apps.finance.card_to_card.payments.domain.enums.status import (
-    PaymentStatus,
 )
 from src.apps.finance.card_to_card.payments.domain.models.db import (
     CardPaymentModel,
@@ -174,12 +174,7 @@ class CardPaymentService(IDChecks[CardPaymentModel]):
             NotFoundException: The payment does not exist.
             ConflictException: A decision was already recorded.
         """
-        if data.status is PaymentStatus.CONFIRMED and data.reason is not None:
-            raise ValidationException(
-                message="A reason is only allowed when rejecting a payment.",
-                message_code="card_payment_reason_unexpected",
-                loc=["reason"],
-            )
+        PaymentReviewValidator.check(data)
         payment = await self.repo.review(
             id, data.status, decided_at=utc_now(), reason=data.reason
         )
