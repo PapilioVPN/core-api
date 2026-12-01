@@ -1,8 +1,11 @@
-"""Read crypto payments and queue NOWPayments checks from the Finance panel."""
+"""Search and read crypto payments and queue NOWPayments checks."""
+
+from typing import Annotated
 
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from papilio.api.responses.envelope import APIResponse
+from papilio.api.responses.meta import PagerMeta, SortMeta
 from papilio.types.aliases import IdType
 
 from src.apps.core.access.auth.domain.enums.permissions import AdminPermission
@@ -11,14 +14,37 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 )
 
 from ...app.interfaces.nowpayments import IVerificationRequestService
+from ...app.interfaces.search import IPaymentSearchService
 from ...app.interfaces.services import IPaymentService
 from ...domain.dtos.nowpayments import VerifyPayment
+from ...domain.dtos.search import PaymentSearch
+from ...domain.enums.sort import PaymentSort
 from ..schemas.payments import PaymentOutput, VerifyAccepted
+from ..schemas.search import PaymentFilters, PaymentMeta
 
 router = APIRouter(
     prefix="/admin/crypto/payments",
     route_class=DishkaRoute,
 )
+
+
+@router.get("", dependencies=[Depends(require_admin("finance"))])
+async def get_payments(
+    data: Annotated[PaymentSearch, Query()],
+    service: FromDishka[IPaymentSearchService],
+) -> APIResponse[PaymentOutput, PaymentMeta]:
+    result = await service.search(data)
+    return APIResponse[PaymentOutput, PaymentMeta](
+        success=True,
+        data=PaymentOutput.from_objs(result.page.items),
+        meta=PaymentMeta(
+            pager=PagerMeta.from_total(
+                data.page, data.per_page, result.page.total_items
+            ),
+            filters=PaymentFilters.build(result.options),
+            sorts=SortMeta.of(PaymentSort),
+        ),
+    )
 
 
 @router.get("/{id:int}", dependencies=[Depends(require_admin("finance"))])

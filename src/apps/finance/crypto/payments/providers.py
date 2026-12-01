@@ -15,6 +15,10 @@ from .app.interfaces.nowpayments import (
 )
 from .app.interfaces.plisio import IPlisioClient, IPlisioInvoiceService
 from .app.interfaces.repositories import IPaymentRepository, IVerifyRepository
+from .app.interfaces.search import (
+    IPaymentSearchReader,
+    IPaymentSearchService,
+)
 from .app.interfaces.services import IPaymentService
 from .app.interfaces.webhook import (
     INowPaymentsWebhookCodec,
@@ -30,6 +34,7 @@ from .app.pipelines.plisio import PlisioInvoicePipeline
 from .app.pipelines.verify import VerifyPipeline
 from .app.services.confirm import ConfirmPaymentService
 from .app.services.crud import PaymentService
+from .app.services.search import PaymentSearchService
 from .app.services.verification import VerificationRequestService
 from .app.services.webhook import (
     NowPaymentsWebhookService,
@@ -38,6 +43,7 @@ from .app.services.webhook import (
 from .infra.nowpayments.client import NowPaymentsClient
 from .infra.nowpayments.webhook import NowPaymentsWebhookCodec
 from .infra.pg.repositories.crud import PaymentRepository
+from .infra.pg.repositories.search import PaymentSearchReader
 from .infra.pg.repositories.verify import VerifyRepository
 from .infra.plisio.client import PlisioClient
 from .infra.plisio.webhook import PlisioWebhookCodec
@@ -55,6 +61,8 @@ class PaymentsProvider(Provider):
     checks = provide(VerifyRepository, provides=IVerifyRepository)
     verify = provide(VerifyPipeline, scope=Scope.APP)
     payments = provide(PaymentService, provides=IPaymentService)
+    search_reader = provide(PaymentSearchReader, provides=IPaymentSearchReader)
+    search = provide(PaymentSearchService, provides=IPaymentSearchService)
     confirm = provide(ConfirmPaymentService, provides=IConfirmPaymentService)
     verification = provide(
         VerificationRequestService, provides=IVerificationRequestService
