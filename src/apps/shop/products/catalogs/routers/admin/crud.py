@@ -5,8 +5,7 @@ from typing import Annotated
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import APIRouter, Depends, Query
 from papilio.api.responses.envelope import APIResponse
-from papilio.schemas.outputs import EnumOut
-from papilio.types.aliases import IdType, ListIdType, PerPageType
+from papilio.types.aliases import IdType, ListIdType
 
 from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
@@ -16,7 +15,6 @@ from src.apps.shop.products.catalogs.app.interfaces.edit import (
     ICatalogUpdateService,
 )
 from src.apps.shop.products.catalogs.app.interfaces.reads import (
-    ICatalogFormService,
     ICatalogReaderService,
 )
 from src.apps.shop.products.catalogs.app.interfaces.services import (
@@ -24,22 +22,10 @@ from src.apps.shop.products.catalogs.app.interfaces.services import (
 )
 from src.apps.shop.products.catalogs.domain.dtos.create import CatalogCreate
 from src.apps.shop.products.catalogs.domain.dtos.update import CatalogUpdate
-from src.apps.shop.products.catalogs.domain.enums.status import CatalogStatus
 from src.apps.shop.products.catalogs.routers.schemas.catalogs import (
     CatalogDetailOutput,
     CatalogOutput,
 )
-from src.apps.shop.products.catalogs.routers.schemas.form import (
-    CatalogFormOutput,
-    ChoicePage,
-)
-from src.apps.shop.products.durations.routers.schemas.outputs import (
-    DurationOutput,
-)
-from src.apps.shop.products.services.routers.schemas.outputs import (
-    ServiceOutput,
-)
-from src.apps.shop.products.volumes.routers.schemas.outputs import VolumeOutput
 
 router = APIRouter(
     prefix="/admin/catalogs",
@@ -55,21 +41,6 @@ async def post_catalog(
     catalog = await command.create(data)
     output = CatalogOutput.from_obj(catalog)
     return APIResponse[CatalogOutput, None].from_data(output)
-
-
-@router.get("/form")
-async def get_catalog_form(
-    query: FromDishka[ICatalogFormService], per_page: PerPageType = 20
-) -> APIResponse[CatalogFormOutput, None]:
-    form = await query.form(per_page)
-    output = CatalogFormOutput(
-        services=ChoicePage[ServiceOutput].from_obj(form.services),
-        volumes=ChoicePage[VolumeOutput].from_obj(form.volumes),
-        durations=ChoicePage[DurationOutput].from_obj(form.durations),
-        per_page=per_page,
-        statuses=EnumOut.of(CatalogStatus),
-    )
-    return APIResponse[CatalogFormOutput, None].from_data(output)
 
 
 @router.get("/batch")
