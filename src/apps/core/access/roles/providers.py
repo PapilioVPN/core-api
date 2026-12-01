@@ -20,7 +20,10 @@ from src.apps.core.access.roles.app.interfaces.writes import (
     IRoleScopeRemoveService,
     IRoleScopeUpdateService,
 )
-from src.apps.core.access.roles.app.services.crud import RoleService
+from src.apps.core.access.roles.app.services.crud import (
+    RoleScopeService,
+    RoleService,
+)
 from src.apps.core.access.roles.app.services.grants import (
     RoleScopeBatchCreateService,
     RoleScopeBatchUpdateService,
@@ -30,9 +33,6 @@ from src.apps.core.access.roles.app.services.grants import (
 )
 from src.apps.core.access.roles.app.services.reader import RoleReaderService
 from src.apps.core.access.roles.app.services.remove import RoleRemoveService
-from src.apps.core.access.roles.app.services.role_scopes import (
-    RoleScopeService,
-)
 from src.apps.core.access.roles.infra.pg.repositories.crud import (
     RoleRepository,
 )
