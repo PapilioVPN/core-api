@@ -20,7 +20,7 @@ from src.apps.core.storage.providers.domain.dtos.configs import S3Config
 from src.apps.core.storage.providers.domain.dtos.crud import (
     StorageProviderBatchRead,
 )
-from src.apps.core.storage.providers.routers.mappers.records import (
+from src.apps.core.storage.providers.routers.mappers.configs import (
     StorageProviderConfigMapper,
 )
 from src.apps.core.storage.providers.routers.schemas.configs import (
