@@ -12,12 +12,9 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 from src.apps.finance.banking.banks.domain.dtos.list import BankList
-from src.apps.finance.banking.card_prefixes.domain.dtos.prefix import (
-    CardPrefixType,
-)
 
 from ...app.interfaces.prefixes import IBankReaderService
-from ..schemas.outputs import BankMatchOutput, BankOutput
+from ..schemas.outputs import BankOutput
 
 router = APIRouter(
     prefix="/admin/banks",
@@ -46,17 +43,6 @@ async def get_banks_batch(
 ) -> APIResponse[BankOutput, None]:
     rows = await banks.get_by_ids(ids)
     return APIResponse[BankOutput, None].from_data(BankOutput.from_objs(rows))
-
-
-@router.get("/prefix/{prefix}")
-async def get_bank_by_prefix(
-    prefix: CardPrefixType, banks: FromDishka[IBankReaderService]
-) -> APIResponse[BankMatchOutput, None]:
-    match = await banks.get_by_prefix(prefix)
-    output = BankMatchOutput(
-        **match.bank.to_dict(), is_prefix_active=match.is_prefix_active
-    )
-    return APIResponse[BankMatchOutput, None].from_data(output)
 
 
 @router.get("/{id:int}")

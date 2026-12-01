@@ -17,8 +17,6 @@ from src.apps.finance.card_to_card.payments.domain.dtos.payments import (
 
 from ...app.interfaces.search import ICardPaymentSearchService
 from ...app.interfaces.services import ICardPaymentService
-from ...app.interfaces.writes import IReviewPaymentService
-from ...domain.dtos.review import CardPaymentReview
 from ..schemas.filters import PaymentMeta, filters
 from ..schemas.payments import CardPaymentOutput
 
@@ -52,18 +50,6 @@ async def get_payment(
     id: IdType, service: FromDishka[ICardPaymentService]
 ) -> APIResponse[CardPaymentOutput, None]:
     payment = await service.get_by_id(id)
-    return APIResponse[CardPaymentOutput, None].from_data(
-        CardPaymentOutput.from_obj(payment)
-    )
-
-
-@router.patch("/{id:int}/review")
-async def patch_review(
-    id: IdType,
-    data: CardPaymentReview,
-    command: FromDishka[IReviewPaymentService],
-) -> APIResponse[CardPaymentOutput, None]:
-    payment = await command.review(id, data)
     return APIResponse[CardPaymentOutput, None].from_data(
         CardPaymentOutput.from_obj(payment)
     )
