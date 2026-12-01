@@ -20,7 +20,7 @@ from ...app.interfaces.services import ICardPaymentService
 from ...app.interfaces.writes import IReviewPaymentService
 from ...domain.dtos.review import CardPaymentReview
 from ..schemas.filters import PaymentMeta, filters
-from ..schemas.records import CardPaymentOutput
+from ..schemas.payments import CardPaymentOutput
 
 router = APIRouter(
     prefix="/admin/card-payments",

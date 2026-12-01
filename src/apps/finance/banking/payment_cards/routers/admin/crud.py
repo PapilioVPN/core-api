@@ -19,7 +19,7 @@ from src.apps.finance.banking.payment_cards.domain.dtos.crud import (
 
 from ...app.interfaces.edit import ICardCreateService, ICardUpdateService
 from ...app.interfaces.services import IPaymentCardService
-from ..schemas.records import CardOutput
+from ..schemas.outputs import CardOutput
 
 router = APIRouter(
     prefix="/admin/payment-cards",

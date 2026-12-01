@@ -19,7 +19,7 @@ from src.apps.finance.ipg.gateways.domain.dtos.crud import (
 
 from ...app.interfaces.services import IGatewayService
 from ...app.interfaces.writes import IGatewayCreateService
-from ..schemas.records import GatewayOutput
+from ..schemas.outputs import GatewayOutput
 
 router = APIRouter(
     prefix="/admin/ipg/gateways",

@@ -2,7 +2,7 @@
 
 from dishka import Provider, Scope, provide
 
-from .app.interfaces.records import (
+from .app.interfaces.crud import (
     ICardPrefixCreateService,
     ICardPrefixService,
     ICardPrefixUpdateService,

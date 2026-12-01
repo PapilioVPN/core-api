@@ -20,12 +20,12 @@ from src.apps.finance.banking.card_prefixes.domain.dtos.prefix import (
     CardPrefixType,
 )
 
-from ...app.interfaces.records import (
+from ...app.interfaces.crud import (
     ICardPrefixCreateService,
     ICardPrefixService,
     ICardPrefixUpdateService,
 )
-from ..schemas.records import CardPrefixOutput
+from ..schemas.outputs import CardPrefixOutput
 
 router = APIRouter(
     prefix="/admin/card-prefixes",

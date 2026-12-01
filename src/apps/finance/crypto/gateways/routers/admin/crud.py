@@ -20,7 +20,7 @@ from src.apps.finance.crypto.gateways.domain.dtos.crud import (
 from ...app.interfaces.services import IGatewayService
 from ...app.services.create import CreateGatewayService
 from ...app.services.search import GatewaySearchService
-from ..schemas.records import GatewayOutput
+from ..schemas.outputs import GatewayOutput
 from ..schemas.search import GatewayMeta, filters
 
 router = APIRouter(

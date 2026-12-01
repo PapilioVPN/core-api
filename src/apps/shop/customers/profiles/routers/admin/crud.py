@@ -16,7 +16,7 @@ from src.apps.shop.customers.profiles.domain.dtos.profile import (
 )
 
 from ...app.interfaces.services import ICustomerService
-from ..schemas.records import ProfileOutput
+from ..schemas.outputs import ProfileOutput
 
 router = APIRouter(
     prefix="/admin/customers",

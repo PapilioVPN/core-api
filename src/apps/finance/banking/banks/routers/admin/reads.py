@@ -17,7 +17,7 @@ from src.apps.finance.banking.card_prefixes.domain.dtos.prefix import (
 )
 
 from ...app.interfaces.prefixes import IBankReaderService
-from ..schemas.records import BankMatchOutput, BankOutput
+from ..schemas.outputs import BankMatchOutput, BankOutput
 
 router = APIRouter(
     prefix="/admin/banks",

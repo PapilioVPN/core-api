@@ -11,7 +11,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 from src.apps.shop.wallets.transactions.domain.dtos.post import TransactionPost
 
 from ...app.interfaces.post import IWalletCreditService, IWalletDebitService
-from ..schemas.records import TransactionOutput
+from ..schemas.transactions import TransactionOutput
 
 router = APIRouter(
     prefix="/admin/wallets/{customer_id:int}",

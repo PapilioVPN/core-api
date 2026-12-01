@@ -16,7 +16,7 @@ from ...app.services.configs import (
     ReplaceGatewayConfigService,
 )
 from ..schemas.configs import ConfigOutput
-from ..schemas.records import GatewayOutput
+from ..schemas.outputs import GatewayOutput
 
 router = APIRouter(
     prefix="/admin/crypto/gateways",

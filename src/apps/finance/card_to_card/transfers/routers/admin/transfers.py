@@ -22,7 +22,7 @@ from src.apps.finance.card_to_card.transfers.domain.dtos.transfers import (
 
 from ...app.interfaces.services import ITransferService
 from ...app.interfaces.writes import IAdminTransferService
-from ..schemas.records import TransferOutput
+from ..schemas.transfers import TransferOutput
 
 router = APIRouter(
     prefix="/admin/card-to-card/transfers",

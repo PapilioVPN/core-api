@@ -11,7 +11,7 @@ from ...app.pipelines.verify import VerifyPipeline
 from ...domain.dtos.verify import VerifyPolicy, VerifyWork
 from ...infra.broker.config import BrokerConfig
 from ...infra.broker.tasks import VerifyJobs, check_payments, verify_payments
-from ...routers.schemas.records import PaymentOutput
+from ...routers.schemas.detail import PaymentOutput
 
 router = TaskRouter()
 

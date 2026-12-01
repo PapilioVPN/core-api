@@ -12,7 +12,7 @@ from src.apps.finance.card_to_card.transfers.domain.dtos.transfers import (
 
 from ....api_keys.routers.dependencies.identity import require_api_key
 from ...app.interfaces.writes import IHookTransferService
-from ..schemas.records import TransferOutput
+from ..schemas.transfers import TransferOutput
 
 router = APIRouter(
     prefix="/hooks/card-to-card/transfers", route_class=DishkaRoute

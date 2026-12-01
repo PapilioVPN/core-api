@@ -10,7 +10,7 @@ from src.apps.finance.banking.banks.app.interfaces.repositories import (
 from .app.interfaces.prefixes import IBankReaderService
 from .app.services.prefixes import BankReaderService
 from .infra.pg.repositories.prefixes import BankPrefixReader
-from .infra.pg.repositories.records import BankRepository
+from .infra.pg.repositories.reads import BankRepository
 
 
 class BankProvider(Provider):

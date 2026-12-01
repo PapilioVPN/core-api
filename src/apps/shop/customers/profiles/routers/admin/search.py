@@ -13,7 +13,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 
 from ...app.interfaces.reads import IProfileSearch
 from ...domain.dtos.search import ProfileSearch
-from ..schemas.records import ProfileOutput
+from ..schemas.outputs import ProfileOutput
 
 router = APIRouter(
     prefix="/admin/customers",

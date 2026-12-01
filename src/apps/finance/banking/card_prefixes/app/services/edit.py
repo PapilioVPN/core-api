@@ -14,7 +14,7 @@ from src.apps.finance.banking.card_prefixes.domain.models.db import (
     CardPrefixModel,
 )
 
-from ..interfaces.records import ICardPrefixService
+from ..interfaces.crud import ICardPrefixService
 
 
 class CardPrefixCreateService:

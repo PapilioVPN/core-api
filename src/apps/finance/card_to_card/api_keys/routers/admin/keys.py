@@ -17,7 +17,7 @@ from src.apps.finance.card_to_card.api_keys.domain.dtos.keys import (
 )
 
 from ...app.interfaces.services import IAPIKeyService
-from ..schemas.records import APIKeyIssuedOutput, APIKeyOutput
+from ..schemas.keys import APIKeyIssuedOutput, APIKeyOutput
 
 router = APIRouter(
     prefix="/admin/card-to-card/api-keys",

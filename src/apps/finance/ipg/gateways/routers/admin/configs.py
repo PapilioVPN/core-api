@@ -14,7 +14,7 @@ from ...app.interfaces.reader import IGatewayConfigReaderService
 from ...app.interfaces.writes import IReplaceGatewayConfigService
 from ...domain.dtos.configs import GatewayConfig
 from ..schemas.configs import ConfigOutput
-from ..schemas.records import GatewayOutput
+from ..schemas.outputs import GatewayOutput
 
 router = APIRouter(
     prefix="/admin/ipg/gateways",

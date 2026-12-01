@@ -19,7 +19,7 @@ from ...app.interfaces.services import (
     ITransferSettingsReaderService,
     ITransferSettingsService,
 )
-from ..schemas.records import TransferSettingsOutput
+from ..schemas.settings import TransferSettingsOutput
 
 router = APIRouter(
     prefix="/admin/card-to-card/settings",

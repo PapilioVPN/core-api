@@ -10,7 +10,7 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
 )
 
 from ...app.interfaces.services import IPaymentService
-from ..schemas.records import PaymentOutput
+from ..schemas.detail import PaymentOutput
 
 router = APIRouter(
     prefix="/admin/card-gateway/payments",

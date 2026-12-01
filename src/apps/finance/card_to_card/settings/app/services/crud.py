@@ -15,7 +15,7 @@ from src.apps.finance.card_to_card.settings.domain.models.db import (
     TransferSettingsModel,
 )
 
-from ..decorators.records import forget_cache
+from ..decorators.cache import forget_cache
 from ..interfaces.cache import ITransferSettingsCache
 from ..interfaces.repositories import (
     ITransferSettingsRepository,

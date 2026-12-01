@@ -18,7 +18,7 @@ from src.apps.shop.customers.groups.domain.dtos.crud import (
 )
 
 from ...app.interfaces.services import ICustomerGroupService
-from ..schemas.records import GroupOutput
+from ..schemas.outputs import GroupOutput
 
 router = APIRouter(
     prefix="/admin/customer-groups",

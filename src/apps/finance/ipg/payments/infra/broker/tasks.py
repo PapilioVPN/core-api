@@ -5,7 +5,7 @@ from papilio_tasks.apps.schedulers import Task
 from src.apps.finance.ipg.payments.domain.models.verify import VerifyBatch
 
 from ...domain.dtos.verify import VerifyPolicy, VerifyWork
-from ...routers.schemas.records import PaymentOutput
+from ...routers.schemas.detail import PaymentOutput
 from .config import BrokerConfig
 
 type VerifyJobs = tuple[tuple[str, VerifyWork], ...]
