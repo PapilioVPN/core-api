@@ -1,21 +1,21 @@
-"""Register durable local Xray Start operations."""
+"""Register durable Xray instance operations."""
 
 from papilio.infra.db.table import BaseTable
 from sqlalchemy import Index, UniqueConstraint, text
 
-from ...domain.models.db import XrayStartOperationModel
+from ...domain.models.db import XrayOperationModel
 
 
-class XrayStartOperationTable(XrayStartOperationModel, BaseTable, table=True):
+class XrayOperationTable(XrayOperationModel, BaseTable, table=True):
     __table_args__ = (
         UniqueConstraint(
             "node_id",
             "instance_id",
             "request_key",
-            name="uq_xray_start_op_key",
+            name="uq_xray_op_key",
         ),
         Index(
-            "uq_xray_start_op_active",
+            "uq_xray_op_active",
             "node_id",
             "instance_id",
             unique=True,

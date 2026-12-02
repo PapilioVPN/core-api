@@ -1,4 +1,4 @@
-"""Admit and transition Xray Start operations with native PostgreSQL writes."""
+"""Admit and transition Xray operations with native PostgreSQL writes."""
 
 from datetime import datetime
 from uuid import UUID
@@ -6,22 +6,26 @@ from uuid import UUID
 from papilio.infra.db.repositories.backends.postgresql import (
     PGPersistenceRepository,
 )
-from sqlalchemy import update
+from sqlalchemy import case, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col
 
-from ....domain.enums.start import StartReason, StartState
-from ....domain.models.db import XrayStartOperationModel
-from ....domain.models.start import StartOutcome
-from ..tables import XrayStartOperationTable
+from ....domain.enums.operations import (
+    OperationAction,
+    OperationReason,
+    OperationState,
+)
+from ....domain.models.db import XrayOperationModel
+from ....domain.models.operations import OperationOutcome
+from ..tables import XrayOperationTable
 
 
-class StartRepository(PGPersistenceRepository[XrayStartOperationModel]):
-    table = XrayStartOperationTable
+class OperationRepository(PGPersistenceRepository[XrayOperationModel]):
+    table = XrayOperationTable
 
     async def find_request(
         self, node_id: int, instance_id: str, key: UUID
-    ) -> XrayStartOperationModel | None:
+    ) -> XrayOperationModel | None:
         row = await self.get_one(
             col(self.table.node_id) == node_id,
             col(self.table.instance_id) == instance_id,
@@ -30,18 +34,19 @@ class StartRepository(PGPersistenceRepository[XrayStartOperationModel]):
         return row
 
     async def find_operation(
-        self, node_id: int, instance_id: str, id: int
-    ) -> XrayStartOperationModel | None:
+        self, node_id: int, instance_id: str, id: int, action: OperationAction
+    ) -> XrayOperationModel | None:
         row = await self.get_one(
             col(self.table.id) == id,
             col(self.table.node_id) == node_id,
             col(self.table.instance_id) == instance_id,
+            col(self.table.action) == action,
         )
         return row
 
     async def admit(
-        self, data: XrayStartOperationModel
-    ) -> XrayStartOperationModel | None:
+        self, data: XrayOperationModel
+    ) -> XrayOperationModel | None:
         """Return the inserted operation if both admission keys are free."""
         stmt = (
             insert(self.table)
@@ -54,7 +59,7 @@ class StartRepository(PGPersistenceRepository[XrayStartOperationModel]):
 
     async def expire(
         self, node_id: int, instance_id: str, now: datetime
-    ) -> XrayStartOperationModel | None:
+    ) -> XrayOperationModel | None:
         """Release an elapsed running attempt as unknown."""
         table = self.table
         stmt = (
@@ -62,12 +67,18 @@ class StartRepository(PGPersistenceRepository[XrayStartOperationModel]):
             .where(
                 col(table.node_id) == node_id,
                 col(table.instance_id) == instance_id,
-                col(table.state) == StartState.RUNNING,
+                col(table.state) == OperationState.RUNNING,
                 col(table.deadline_at) <= now,
             )
             .values(
-                state=StartState.UNKNOWN,
-                reason=StartReason.EXPIRED,
+                state=OperationState.UNKNOWN,
+                reason=case(
+                    (
+                        col(table.action) == OperationAction.STOP,
+                        OperationReason.STOP_EXPIRED,
+                    ),
+                    else_=OperationReason.START_EXPIRED,
+                ),
                 finished_at=col(table.deadline_at),
             )
             .returning(table)
@@ -79,15 +90,26 @@ class StartRepository(PGPersistenceRepository[XrayStartOperationModel]):
         return result.scalar_one_or_none()
 
     async def claim(
-        self, id: int, *, now: datetime, deadline: datetime
-    ) -> XrayStartOperationModel | None:
+        self,
+        id: int,
+        action: OperationAction,
+        *,
+        now: datetime,
+        deadline: datetime,
+    ) -> XrayOperationModel | None:
         """Claim the operation only on its first delivered attempt."""
         table = self.table
         stmt = (
             update(table)
-            .where(col(table.id) == id, col(table.state) == StartState.QUEUED)
+            .where(
+                col(table.id) == id,
+                col(table.action) == action,
+                col(table.state) == OperationState.QUEUED,
+            )
             .values(
-                state=StartState.RUNNING, started_at=now, deadline_at=deadline
+                state=OperationState.RUNNING,
+                started_at=now,
+                deadline_at=deadline,
             )
             .returning(table)
             .execution_options(synchronize_session=False)
@@ -96,15 +118,15 @@ class StartRepository(PGPersistenceRepository[XrayStartOperationModel]):
         return result.scalar_one_or_none()
 
     async def finish(
-        self, id: int, outcome: StartOutcome, *, now: datetime
-    ) -> XrayStartOperationModel | None:
+        self, id: int, outcome: OperationOutcome, *, now: datetime
+    ) -> XrayOperationModel | None:
         """Store a result while the claimed attempt still owns completion."""
         table = self.table
         stmt = (
             update(table)
             .where(
                 col(table.id) == id,
-                col(table.state) == StartState.RUNNING,
+                col(table.state) == OperationState.RUNNING,
                 col(table.deadline_at) > now,
             )
             .values(

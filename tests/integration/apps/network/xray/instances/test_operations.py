@@ -1,4 +1,4 @@
-"""Track an operator's local Xray start through the native event worker."""
+"""Track Xray Start and Stop through the native event worker."""
 
 from asyncio import create_subprocess_exec, gather, sleep, timeout, wait_for
 from contextlib import AsyncExitStack
@@ -25,13 +25,20 @@ from src.apps.core.access.auth.domain.models.identity import AdminIdentity
 from src.apps.core.access.auth.routers.dependencies.identity import (
     current_admin,
 )
-from src.apps.network.xray.instances.app.pipelines.start import StartPipeline
+from src.apps.network.xray.instances.app.pipelines.operations import (
+    OperationPipeline,
+)
+from src.apps.network.xray.instances.domain.enums.operations import (
+    OperationAction,
+)
 from src.apps.network.xray.instances.infra.broker.config import BrokerConfig
 from src.apps.network.xray.instances.infra.grpc.v1 import (
     instances_pb2,
     instances_pb2_grpc,
 )
-from src.apps.network.xray.instances.routers.schemas.start import StartOutput
+from src.apps.network.xray.instances.routers.schemas.operations import (
+    OperationOutput,
+)
 from src.bootstrap.events import create_events
 from src.bootstrap.outbox import pending
 from src.settings.config import CoreSettings, NatsConfig
@@ -41,9 +48,10 @@ KEY = "isolated-xray-start-key"
 DIGEST = "ab" * 32
 
 
-class StartServer(instances_pb2_grpc.XrayInstancesServiceServicer):
+class InstanceServer(instances_pb2_grpc.XrayInstancesServiceServicer):
     def __init__(self) -> None:
         self.calls: list[str] = []
+        self.stops: list[str] = []
 
     async def Start(
         self,
@@ -64,8 +72,27 @@ class StartServer(instances_pb2_grpc.XrayInstancesServiceServicer):
             applied_config_sha256=DIGEST,
         )
 
+    async def Stop(
+        self,
+        request: instances_pb2.XrayInstanceRequest,
+        context: aio.ServicerContext,
+    ) -> instances_pb2.XrayInstanceStatus:
+        self.stops.append(request.id)
+        metadata = tuple(context.invocation_metadata() or ())
+        if ("x-api-key", KEY) not in metadata:
+            await context.abort(grpc.StatusCode.UNAUTHENTICATED)
+        assert [field.name for field, _ in request.ListFields()] == ["id"]
+        if request.id == "stop-timeout":
+            await context.abort(grpc.StatusCode.DEADLINE_EXCEEDED)
+        state = (
+            instances_pb2.XRAY_INSTANCE_STATE_STOPPING
+            if request.id == "stop-pending"
+            else instances_pb2.XRAY_INSTANCE_STATE_STOPPED
+        )
+        return instances_pb2.XrayInstanceStatus(id=request.id, state=state)
 
-async def test_start_request(
+
+async def test_operations(
     app: FastAPI, client: AsyncClient, pg: CoreSettings, tmp_path: Path
 ) -> None:
     url = environ.get("PAPILIOVPN_TEST_NATS_URL")
@@ -92,7 +119,7 @@ async def test_start_request(
     cert = ca.issue_cert("127.0.0.1")
     pair = (cert.private_key_pem.bytes(), cert.cert_chain_pems[0].bytes())
     server = aio.server()
-    remote = StartServer()
+    remote = InstanceServer()
     instances_pb2_grpc.add_XrayInstancesServiceServicer_to_server(
         remote, server
     )
@@ -126,12 +153,23 @@ async def test_start_request(
         assert accepted.status_code == 202, accepted.text
         assert repeated.status_code == 202, repeated.text
         operation = accepted.json()["data"]
+        assert operation["action"] == "start"
         assert operation["state"] == "queued"
         operation_id = operation["id"]
         path = f"{request}/{operation_id}"
         assert repeated.json()["data"] == operation
         latest = await client.post(request, json={"request_key": str(uuid4())})
         assert latest.status_code == 409, latest.text
+        stop = f"{root}/primary/stop-operations"
+        blocked = await client.post(stop, json={"request_key": str(uuid4())})
+        assert blocked.status_code == 409, blocked.text
+        reused = await client.post(stop, json=data)
+        assert reused.status_code == 409, reused.text
+        assert reused.json()["error"]["message_code"] == (
+            "xray_operation_key_conflict"
+        )
+        wrong_action = await client.get(f"{stop}/{operation_id}")
+        assert wrong_action.status_code == 404, wrong_action.text
         wrong_scope = await client.get(
             f"{root}/other/start-operations/{operation_id}"
         )
@@ -139,6 +177,8 @@ async def test_start_request(
         assert not remote.calls
 
         container = cast(AsyncContainer, app.state.dishka_container)
+        pipeline = await container.get(OperationPipeline)
+        assert await pipeline.run(operation_id, OperationAction.STOP) is None
         async with container() as scope:
             uow = await scope.get(PGUnitOfWork)
             stmt = select(pending.c.payload).where(
@@ -148,6 +188,17 @@ async def test_start_request(
             assert [
                 orjson.loads(row)["event"] for row in result.scalars()
             ] == [{"operation_id": operation_id}]
+
+        first_stop = f"{root}/stop-first/stop-operations"
+        queued_stop = await client.post(first_stop, json=data)
+        assert queued_stop.status_code == 202, queued_stop.text
+        stop_id = queued_stop.json()["data"]["id"]
+        blocked_start = await client.post(
+            f"{root}/stop-first/start-operations",
+            json={"request_key": str(uuid4())},
+        )
+        assert blocked_start.status_code == 409, blocked_start.text
+        assert await pipeline.run(stop_id, OperationAction.START) is None
 
         timed = await client.post(
             f"{root}/timeout/start-operations", json=data
@@ -210,19 +261,54 @@ async def test_start_request(
         rejected = await completed(client, f"{stale_url}/{stale_id}")
         assert rejected.state == "rejected"
         assert rejected.reason == "node_changed"
-        pipeline = await container.get(StartPipeline)
-        assert await pipeline.run(operation_id) is None
+        assert await pipeline.run(operation_id, OperationAction.START) is None
         assert sorted(remote.calls) == ["primary", "timeout"]
 
+        first_result = await completed(client, f"{first_stop}/{stop_id}")
+        assert first_result.state == "stopped"
+        assert first_result.action == "stop"
 
-async def completed(client: AsyncClient, path: str) -> StartOutput:
+        stop_data = {"request_key": str(uuid4())}
+        queued, replay = await gather(
+            client.post(stop, json=stop_data),
+            client.post(stop, json=stop_data),
+        )
+        assert queued.status_code == replay.status_code == 202
+        stopped_id = queued.json()["data"]["id"]
+        assert replay.json()["data"]["id"] == stopped_id
+        stopped = await completed(client, f"{stop}/{stopped_id}")
+        assert stopped.state == "stopped"
+        assert stopped.applied_config_sha256 is None
+        assert stopped.reason is None
+        assert await pipeline.run(stopped_id, OperationAction.STOP) is None
+
+        for instance, reason in (
+            ("stop-timeout", "xray_stop_timeout"),
+            ("stop-pending", "xray_stop_unconfirmed"),
+        ):
+            stop_path = f"{root}/{instance}/stop-operations"
+            response = await client.post(stop_path, json=data)
+            assert response.status_code == 202, response.text
+            id = response.json()["data"]["id"]
+            outcome = await completed(client, f"{stop_path}/{id}")
+            assert outcome.state == "unknown"
+            assert outcome.reason == reason
+        assert sorted(remote.stops) == [
+            "primary",
+            "stop-first",
+            "stop-pending",
+            "stop-timeout",
+        ]
+
+
+async def completed(client: AsyncClient, path: str) -> OperationOutput:
     async with timeout(8):
         response = await client.get(path)
         assert response.status_code == 200, response.text
-        result = StartOutput.model_validate(response.json()["data"])
+        result = OperationOutput.model_validate(response.json()["data"])
         while result.state in ("queued", "running"):
             await sleep(0.05)
             response = await client.get(path)
             assert response.status_code == 200, response.text
-            result = StartOutput.model_validate(response.json()["data"])
+            result = OperationOutput.model_validate(response.json()["data"])
     return result

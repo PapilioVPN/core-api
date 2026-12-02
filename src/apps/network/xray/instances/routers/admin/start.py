@@ -9,10 +9,11 @@ from src.apps.core.access.auth.routers.dependencies.authorization import (
     require_admin,
 )
 
-from ...app.services.start import StartService
-from ...domain.dtos.start import StartRequest
+from ...app.services.operations import OperationService
+from ...domain.dtos.operations import OperationRequest
 from ...domain.dtos.types import InstanceID
-from ..schemas.start import StartOutput
+from ...domain.enums.operations import OperationAction
+from ..schemas.operations import OperationOutput
 
 router = APIRouter(
     prefix="/admin/nodes/{node_id:int}/xray/instances/{instance_id}/start-operations",
@@ -25,14 +26,16 @@ router = APIRouter(
 async def request_start(
     node_id: IdType,
     instance_id: InstanceID,
-    data: StartRequest,
-    starts: FromDishka[StartService],
+    data: OperationRequest,
+    starts: FromDishka[OperationService],
     response: Response,
-) -> APIResponse[StartOutput, None]:
-    operation = await starts.request(node_id, instance_id, data)
+) -> APIResponse[OperationOutput, None]:
+    operation = await starts.request(
+        node_id, instance_id, data, action=OperationAction.START
+    )
     response.headers["Cache-Control"] = "no-store"
-    return APIResponse[StartOutput, None].from_data(
-        StartOutput.from_obj(operation)
+    return APIResponse[OperationOutput, None].from_data(
+        OperationOutput.from_obj(operation)
     )
 
 
@@ -41,11 +44,13 @@ async def get_start(
     node_id: IdType,
     instance_id: InstanceID,
     id: IdType,
-    starts: FromDishka[StartService],
+    starts: FromDishka[OperationService],
     response: Response,
-) -> APIResponse[StartOutput, None]:
-    operation = await starts.get(node_id, instance_id, id)
+) -> APIResponse[OperationOutput, None]:
+    operation = await starts.get(
+        node_id, instance_id, id, action=OperationAction.START
+    )
     response.headers["Cache-Control"] = "no-store"
-    return APIResponse[StartOutput, None].from_data(
-        StartOutput.from_obj(operation)
+    return APIResponse[OperationOutput, None].from_data(
+        OperationOutput.from_obj(operation)
     )

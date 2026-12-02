@@ -4,5 +4,5 @@ from papilio.schemas.inputs import BaseDTO
 from papilio.types.aliases import IdType
 
 
-class StartRequested(BaseDTO):
+class OperationRequested(BaseDTO):
     operation_id: IdType

@@ -1,14 +1,14 @@
-"""Register the Xray instances gateway and live status pipeline."""
+"""Register Xray instance status and operation dependencies."""
 
 from dishka import Provider, Scope, provide
 
 from .app.interfaces.gateway import IXrayGateway
-from .app.interfaces.repositories import IStartRepository
-from .app.pipelines.start import StartPipeline
+from .app.interfaces.repositories import IOperationRepository
+from .app.pipelines.operations import OperationPipeline
 from .app.pipelines.status import StatusPipeline
-from .app.services.start import StartService
+from .app.services.operations import OperationService
 from .infra.grpc.client import XrayGateway
-from .infra.pg.repositories.start import StartRepository
+from .infra.pg.repositories.operations import OperationRepository
 
 
 class InstancesProvider(Provider):
@@ -16,8 +16,8 @@ class InstancesProvider(Provider):
 
     gateway = provide(XrayGateway, provides=IXrayGateway)
     status = provide(StatusPipeline)
-    start = provide(StartPipeline)
+    execution = provide(OperationPipeline)
     repo = provide(
-        StartRepository, provides=IStartRepository, scope=Scope.REQUEST
+        OperationRepository, provides=IOperationRepository, scope=Scope.REQUEST
     )
-    starts = provide(StartService, scope=Scope.REQUEST)
+    operations = provide(OperationService, scope=Scope.REQUEST)

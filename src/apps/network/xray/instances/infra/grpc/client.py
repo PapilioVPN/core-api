@@ -12,9 +12,9 @@ from src.apps.network.nodes.registry.infra.grpc.channel import (
     NodeChannel,
 )
 
-from ...domain.enums.start import StartReason, StartState
+from ...domain.enums.operations import OperationReason, OperationState
 from ...domain.enums.status import InstanceState, ReadStatus
-from ...domain.models.start import StartOutcome
+from ...domain.models.operations import OperationOutcome
 from ...domain.models.status import InstanceStatus, StatusResult
 from .v1 import instances_pb2
 from .v1.instances_pb2_grpc import XrayInstancesServiceStub
@@ -36,25 +36,47 @@ STATES = {
     instances_pb2.XRAY_INSTANCE_STATE_FAILED: InstanceState.FAILED,
 }
 
+INSTANCE_NOT_FOUND = OperationOutcome(
+    OperationState.REJECTED, OperationReason.INSTANCE_NOT_FOUND
+)
+RPC_REJECTIONS = (
+    StatusCode.INVALID_ARGUMENT,
+    StatusCode.ABORTED,
+    StatusCode.UNAUTHENTICATED,
+    StatusCode.PERMISSION_DENIED,
+    StatusCode.UNIMPLEMENTED,
+)
+
 START_ERRORS = {
-    StatusCode.NOT_FOUND: StartOutcome(
-        StartState.REJECTED, StartReason.INSTANCE_NOT_FOUND
-    ),
-    StatusCode.DEADLINE_EXCEEDED: StartOutcome(
-        StartState.UNKNOWN, StartReason.TIMEOUT
+    StatusCode.NOT_FOUND: INSTANCE_NOT_FOUND,
+    StatusCode.DEADLINE_EXCEEDED: OperationOutcome(
+        OperationState.UNKNOWN, OperationReason.START_TIMEOUT
     ),
     **dict.fromkeys(
-        (
-            StatusCode.INVALID_ARGUMENT,
-            StatusCode.ABORTED,
-            StatusCode.UNAUTHENTICATED,
-            StatusCode.PERMISSION_DENIED,
-            StatusCode.UNIMPLEMENTED,
+        RPC_REJECTIONS,
+        OperationOutcome(
+            OperationState.REJECTED, OperationReason.START_REJECTED
         ),
-        StartOutcome(StartState.REJECTED, StartReason.REJECTED),
     ),
 }
-UNCONFIRMED = StartOutcome(StartState.UNKNOWN, StartReason.UNCONFIRMED)
+START_UNCONFIRMED = OperationOutcome(
+    OperationState.UNKNOWN, OperationReason.START_UNCONFIRMED
+)
+STOP_ERRORS = {
+    StatusCode.NOT_FOUND: INSTANCE_NOT_FOUND,
+    StatusCode.DEADLINE_EXCEEDED: OperationOutcome(
+        OperationState.UNKNOWN, OperationReason.STOP_TIMEOUT
+    ),
+    **dict.fromkeys(
+        RPC_REJECTIONS,
+        OperationOutcome(
+            OperationState.REJECTED, OperationReason.STOP_REJECTED
+        ),
+    ),
+}
+STOP_UNCONFIRMED = OperationOutcome(
+    OperationState.UNKNOWN, OperationReason.STOP_UNCONFIRMED
+)
 START_ACTIONS = {
     instances_pb2.XRAY_START_ACTION_STARTED,
     instances_pb2.XRAY_START_ACTION_HEARTBEAT,
@@ -125,7 +147,9 @@ class XrayGateway:
                         result = StatusResult(ReadStatus.FAILED)
         return result
 
-    async def start(self, node: NodeModel, instance_id: str) -> StartOutcome:
+    async def start(
+        self, node: NodeModel, instance_id: str
+    ) -> OperationOutcome:
         """Start the selected instance with the local Node configuration.
 
         Args:
@@ -141,7 +165,9 @@ class XrayGateway:
             ciphertext=node.api_key_ciphertext,
             ca_pem=node.ca_pem,
         )
-        result = StartOutcome(StartState.REJECTED, StartReason.NO_KEY)
+        result = OperationOutcome(
+            OperationState.REJECTED, OperationReason.NO_KEY
+        )
         if channel is not None:
             async with channel:
                 start = XrayInstancesServiceStub(channel).Start  # pyright: ignore[reportAttributeAccessIssue]
@@ -151,18 +177,59 @@ class XrayGateway:
                         timeout=min(node.default_timeout, MAX_RPC_SECONDS),
                     )
                 except AioRpcError as error:
-                    result = START_ERRORS.get(error.code(), UNCONFIRMED)
+                    result = START_ERRORS.get(error.code(), START_UNCONFIRMED)
                 else:
-                    result = UNCONFIRMED
+                    result = START_UNCONFIRMED
                     if (
                         reply.id == instance_id
                         and reply.state
                         == instances_pb2.XRAY_INSTANCE_STATE_READY
                         and reply.start_action in START_ACTIONS
                     ):
-                        result = StartOutcome(
-                            StartState.READY,
+                        result = OperationOutcome(
+                            OperationState.READY,
                             applied_config_sha256=reply.applied_config_sha256
                             or None,
                         )
+        return result
+
+    async def stop(
+        self, node: NodeModel, instance_id: str
+    ) -> OperationOutcome:
+        """Stop the selected Xray instance and verify the observed state.
+
+        Args:
+            node: Materialized and validated registry target.
+            instance_id: Exact Xray instance name on the selected node.
+
+        Returns:
+            Confirmed stop, a definite rejection or an unknown outcome.
+        """
+        channel = await self.channels.open(
+            address=node.address,
+            port=node.port,
+            ciphertext=node.api_key_ciphertext,
+            ca_pem=node.ca_pem,
+        )
+        result = OperationOutcome(
+            OperationState.REJECTED, OperationReason.NO_KEY
+        )
+        if channel is not None:
+            async with channel:
+                stop = XrayInstancesServiceStub(channel).Stop  # pyright: ignore[reportAttributeAccessIssue]
+                try:
+                    reply: instances_pb2.XrayInstanceStatus = await stop(
+                        instances_pb2.XrayInstanceRequest(id=instance_id),
+                        timeout=min(node.default_timeout, MAX_RPC_SECONDS),
+                    )
+                except AioRpcError as error:
+                    result = STOP_ERRORS.get(error.code(), STOP_UNCONFIRMED)
+                else:
+                    result = STOP_UNCONFIRMED
+                    if (
+                        reply.id == instance_id
+                        and reply.state
+                        == instances_pb2.XRAY_INSTANCE_STATE_STOPPED
+                    ):
+                        result = OperationOutcome(OperationState.STOPPED)
         return result
