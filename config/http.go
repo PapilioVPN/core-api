@@ -7,6 +7,8 @@ import (
 )
 
 func Boot() {
+	database()
+	auth()
 	config := facades.Config()
 	config.Add("app", map[string]any{
 		"name": "PapilioVPN Core API",
