@@ -3,7 +3,13 @@ openapi: 3.0.3
 info:
   title: PapilioVPN Core API
   version: 0.1.0-dev
-  description: Local development preview of operator access management.
+  description: |
+    Local development preview of operator access management.
+    Login allows 10 requests per minute per source IP.
+    Refresh and logout share 60 requests per minute per source IP.
+    Authenticated routes allow 300 requests per minute per operator, with
+    a separate limit of 5 per minute for password changes.
+    Rate-limited requests return HTTP 429 and a Retry-After header.
 security:
   - bearerAuth: []
 tags:
@@ -33,8 +39,7 @@ paths:
         '200': {$ref: '#/components/responses/Tokens'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '422': {$ref: '#/components/responses/Invalid'}
-        '429':
-          description: Login rate limit reached
+        '429': {$ref: '#/components/responses/RateLimited'}
   /admin/auth/refresh-tokens:
     post:
       operationId: refreshTokens
@@ -79,6 +84,20 @@ paths:
                   success: {type: boolean}
                   data: {$ref: '#/components/schemas/Profile'}
         '401': {$ref: '#/components/responses/Unauthorized'}
+  /admin/account/me/password:
+    patch:
+      operationId: changeCurrentPassword
+      tags: [Auth]
+      summary: Change the signed-in account password and revoke its sessions
+      requestBody: {$ref: '#/components/requestBodies/PasswordChange'}
+      responses:
+        '200': {$ref: '#/components/responses/User'}
+        '400': {$ref: '#/components/responses/InvalidJSON'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/WriteConflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/RateLimited'}
   /admin/users:
     get:
       operationId: listUsers
@@ -119,6 +138,19 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '422': {$ref: '#/components/responses/Invalid'}
+    post:
+      operationId: createUser
+      tags: [Users]
+      summary: Create an operator account
+      requestBody: {$ref: '#/components/requestBodies/UserCreate'}
+      responses:
+        '201': {$ref: '#/components/responses/User'}
+        '400': {$ref: '#/components/responses/InvalidJSON'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/WriteConflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
   /admin/users/{id}:
     parameters: [{$ref: '#/components/parameters/ID'}]
     get:
@@ -140,6 +172,60 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
         '422': {$ref: '#/components/responses/Invalid'}
+    patch:
+      operationId: updateUser
+      tags: [Users]
+      summary: Update an operator account
+      requestBody: {$ref: '#/components/requestBodies/UserPatch'}
+      responses:
+        '200': {$ref: '#/components/responses/User'}
+        '400': {$ref: '#/components/responses/InvalidJSON'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/WriteConflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    delete:
+      operationId: deleteUser
+      tags: [Users]
+      summary: Delete an operator account
+      responses:
+        '200': {$ref: '#/components/responses/User'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/WriteConflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /admin/users/{id}/role:
+    parameters: [{$ref: '#/components/parameters/ID'}]
+    patch:
+      operationId: changeUserRole
+      tags: [Users]
+      summary: Assign an active role to an operator account
+      requestBody: {$ref: '#/components/requestBodies/UserRole'}
+      responses:
+        '200': {$ref: '#/components/responses/User'}
+        '400': {$ref: '#/components/responses/InvalidJSON'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/WriteConflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /admin/users/{id}/password:
+    parameters: [{$ref: '#/components/parameters/ID'}]
+    patch:
+      operationId: changeUserPassword
+      tags: [Users]
+      summary: Change your own operator password and revoke its sessions
+      requestBody: {$ref: '#/components/requestBodies/PasswordChange'}
+      responses:
+        '200': {$ref: '#/components/responses/User'}
+        '400': {$ref: '#/components/responses/InvalidJSON'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/WriteConflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+        '429': {$ref: '#/components/responses/RateLimited'}
   /admin/roles:
     get:
       operationId: listRoles
@@ -167,8 +253,20 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '422': {$ref: '#/components/responses/Invalid'}
-  /admin/roles/{id}:
-    parameters: [{$ref: '#/components/parameters/ID'}]
+    post:
+      operationId: createRole
+      tags: [Roles]
+      summary: Create an access role
+      requestBody: {$ref: '#/components/requestBodies/RoleCreate'}
+      responses:
+        '201': {$ref: '#/components/responses/Role'}
+        '400': {$ref: '#/components/responses/InvalidJSON'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/WriteConflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+  /admin/roles/{role_id}:
+    parameters: [{$ref: '#/components/parameters/RoleID'}]
     get:
       operationId: getRole
       tags: [Roles]
@@ -187,6 +285,30 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    patch:
+      operationId: updateRole
+      tags: [Roles]
+      summary: Update an access role
+      requestBody: {$ref: '#/components/requestBodies/RolePatch'}
+      responses:
+        '200': {$ref: '#/components/responses/Role'}
+        '400': {$ref: '#/components/responses/InvalidJSON'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/WriteConflict'}
+        '422': {$ref: '#/components/responses/Invalid'}
+    delete:
+      operationId: deleteRole
+      tags: [Roles]
+      summary: Delete an unassigned access role
+      responses:
+        '200': {$ref: '#/components/responses/Role'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/WriteConflict'}
         '422': {$ref: '#/components/responses/Invalid'}
   /admin/roles/{role_id}/scopes:
     parameters: [{$ref: '#/components/parameters/RoleID'}]
@@ -410,6 +532,82 @@ paths:
         '422': {$ref: '#/components/responses/Invalid'}
 components:
   requestBodies:
+    UserCreate:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [first_name, last_name, username, role_id]
+            properties:
+              first_name: {type: string, minLength: 2, maxLength: 55}
+              last_name: {type: string, minLength: 2, maxLength: 55}
+              username: {type: string, minLength: 3, maxLength: 64}
+              email: {type: string, format: email, maxLength: 100, nullable: true}
+              is_active: {type: boolean}
+              role_id: {type: integer, format: int64, minimum: 1}
+              password: {type: string, format: password, minLength: 8, maxLength: 128, nullable: true}
+    UserPatch:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            minProperties: 1
+            properties:
+              first_name: {type: string, minLength: 2, maxLength: 55}
+              last_name: {type: string, minLength: 2, maxLength: 55}
+              username: {type: string, minLength: 3, maxLength: 64}
+              email: {type: string, format: email, maxLength: 100, nullable: true}
+              is_active: {type: boolean}
+    UserRole:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [role_id]
+            properties:
+              role_id: {type: integer, format: int64, minimum: 1}
+    PasswordChange:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [current_password, password]
+            properties:
+              current_password: {type: string, format: password, minLength: 1, maxLength: 128}
+              password: {type: string, format: password, minLength: 8, maxLength: 128}
+    RoleCreate:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [key, title]
+            properties:
+              key: {type: string, minLength: 2, maxLength: 55}
+              title: {type: string, minLength: 2, maxLength: 55}
+              description: {type: string, nullable: true}
+              is_active: {type: boolean}
+    RolePatch:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            minProperties: 1
+            properties:
+              title: {type: string, minLength: 2, maxLength: 55}
+              description: {type: string, nullable: true}
+              is_active: {type: boolean}
     RoleScopeInput:
       required: true
       content:
@@ -637,6 +835,36 @@ components:
               message: {type: string}
               message_code: {type: string}
   responses:
+    User:
+      description: Operator account
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, data]
+            properties:
+              success: {type: boolean}
+              data: {$ref: '#/components/schemas/User'}
+    Role:
+      description: Access role
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, data]
+            properties:
+              success: {type: boolean}
+              data: {$ref: '#/components/schemas/Role'}
+    WriteConflict:
+      description: The write violates a resource constraint or concurrent access data changed
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    RateLimited:
+      description: Too many requests
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
     RoleScope:
       description: Committed role assignment
       content:
