@@ -1,1 +1,0 @@
-"""Authorized file HTTP boundaries."""

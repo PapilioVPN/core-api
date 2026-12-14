@@ -1,1 +1,0 @@
-"""File application contracts."""

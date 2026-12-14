@@ -1,1 +1,0 @@
-"""Storage configuration application operations."""

@@ -1,1 +1,0 @@
-"""Card prefix HTTP adapters."""

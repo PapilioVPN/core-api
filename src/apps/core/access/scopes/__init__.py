@@ -1,1 +1,0 @@
-"""User-managed access scopes."""

@@ -1,1 +1,0 @@
-"""Storage connection HTTP boundaries."""

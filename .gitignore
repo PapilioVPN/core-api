@@ -1,6 +1,0 @@
-/bin/
-*.test
-.env
-.venv/
-__pycache__/
-/dist/
