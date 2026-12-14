@@ -1,13 +1,14 @@
 package httpapi
 
 import (
+	"fmt"
+	"maps"
 	"net/url"
 	"strconv"
 	"strings"
 
 	"github.com/PapilioVPN/core-api/internal/paging"
 	web "github.com/goravel/framework/contracts/http"
-	"github.com/goravel/framework/facades"
 )
 
 type ListQuery struct {
@@ -16,54 +17,55 @@ type ListQuery struct {
 	IsActive *bool
 }
 
-func ReadPage(ctx web.Context, params url.Values) (paging.Request, web.Response) {
-	page := paging.Request{Number: 1, Size: paging.DefaultSize}
-	if params.Has("page") {
-		number, ok := PositiveID(params.Get("page"))
-		if !ok {
-			return paging.Request{}, Invalid(ctx, "page", "Page must be a positive integer")
-		}
-		page.Number = number
+func ReadPage(ctx web.Context, params url.Values, filters map[string]any) (paging.Request, web.Response) {
+	rules := pageRules()
+	maps.Copy(rules, filters)
+	if response := ValidateFields(ctx, params, rules); response != nil {
+		return paging.Request{}, response
 	}
-	if params.Has("per_page") {
-		size, ok := PositiveID(params.Get("per_page"))
-		if !ok || size > paging.MaxSize {
-			return paging.Request{}, Invalid(ctx, "per_page", "Page size must be between 1 and 100")
-		}
-		page.Size = size
+	return readPage(ctx)
+}
+
+func ReadListQuery(ctx web.Context, params url.Values, textKey string, filters map[string]any) (ListQuery, web.Response) {
+	rules := pageRules()
+	maps.Copy(rules, filters)
+	rules[textKey] = "sometimes|required|string|max:255"
+	rules["is_active"] = "sometimes|required|in:1,0,t,T,true,TRUE,True,f,F,false,FALSE,False"
+	if response := ValidateFields(ctx, params, rules); response != nil {
+		return ListQuery{}, response
 	}
+	page, response := readPage(ctx)
+	if response != nil {
+		return ListQuery{}, response
+	}
+	query := ListQuery{Page: page, Text: searchReplacer.Replace(strings.TrimSpace(ctx.Request().Query(textKey)))}
+	if params.Has("is_active") {
+		active, _ := strconv.ParseBool(params.Get("is_active"))
+		query.IsActive = &active
+	}
+	return query, nil
+}
+
+func pageRules() map[string]any {
+	return map[string]any{
+		"page":     "sometimes|required|integer|min:1",
+		"per_page": fmt.Sprintf("sometimes|required|integer|min:1|max:%d", paging.MaxSize),
+	}
+}
+
+func readPage(ctx web.Context) (paging.Request, web.Response) {
+	query := struct {
+		Number int64 `form:"page"`
+		Size   int64 `form:"per_page"`
+	}{Number: 1, Size: paging.DefaultSize}
+	if err := ctx.Request().BindQuery(&query); err != nil {
+		return paging.Request{}, Invalid(ctx, "page", "Invalid pagination")
+	}
+	page := paging.Request{Number: query.Number, Size: query.Size}
 	if err := page.Validate(); err != nil {
 		return paging.Request{}, Invalid(ctx, "page", "Page is outside the supported range")
 	}
 	return page, nil
-}
-
-func ReadListQuery(ctx web.Context, params url.Values, textKey string) (ListQuery, web.Response) {
-	page, response := ReadPage(ctx, params)
-	if response != nil {
-		return ListQuery{}, response
-	}
-	query := ListQuery{Page: page}
-	if params.Has("is_active") {
-		active, err := strconv.ParseBool(params.Get("is_active"))
-		if err != nil {
-			return ListQuery{}, Invalid(ctx, "is_active", "Active must be a boolean")
-		}
-		query.IsActive = &active
-	}
-	if params.Has(textKey) {
-		raw := params.Get(textKey)
-		validator, err := facades.Validation().Make(ctx, map[string]any{textKey: raw},
-			map[string]any{textKey: "required|string|max:255"})
-		if err != nil {
-			return ListQuery{}, OperationError(ctx, err, nil, "")
-		}
-		if validator.Fails() {
-			return ListQuery{}, Invalid(ctx, textKey, "Search text must be between 1 and 255 characters")
-		}
-		query.Text = searchReplacer.Replace(strings.TrimSpace(raw))
-	}
-	return query, nil
 }
 
 func PositiveID(raw string) (int64, bool) {

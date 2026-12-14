@@ -80,16 +80,13 @@ func (s *Service) listAssignmentsHTTP(ctx web.Context) web.Response {
 		return httpapi.Invalid(ctx, "role_id", "Role ID must be a positive integer")
 	}
 	params := ctx.Request().Origin().URL.Query()
-	page, response := httpapi.ReadPage(ctx, params)
+	page, response := httpapi.ReadPage(ctx, params, map[string]any{"scope_id": "sometimes|required|integer|min:1"})
 	if response != nil {
 		return response
 	}
 	var scopeID *int64
 	if params.Has("scope_id") {
-		value, ok := httpapi.PositiveID(params.Get("scope_id"))
-		if !ok {
-			return httpapi.Invalid(ctx, "scope_id", "Scope ID must be a positive integer")
-		}
+		value, _ := strconv.ParseInt(strings.TrimSpace(ctx.Request().Query("scope_id")), 10, 64)
 		scopeID = &value
 	}
 	result, err := s.ListAssignments(ctx.Request().Origin().Context(), identity.ActorFrom(ctx), roleID, scopeID, page)

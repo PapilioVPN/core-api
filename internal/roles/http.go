@@ -19,7 +19,7 @@ type listMeta struct {
 }
 
 func (s *Service) listHTTP(ctx web.Context) web.Response {
-	query, response := httpapi.ReadListQuery(ctx, ctx.Request().Origin().URL.Query(), "title")
+	query, response := httpapi.ReadListQuery(ctx, ctx.Request().Origin().URL.Query(), "title", nil)
 	if response != nil {
 		return response
 	}

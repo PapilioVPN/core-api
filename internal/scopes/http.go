@@ -3,8 +3,7 @@ package scopes
 import (
 	"encoding/json"
 	"errors"
-	"regexp"
-	"unicode/utf8"
+	"strings"
 
 	"github.com/PapilioVPN/core-api/internal/httpapi"
 	"github.com/PapilioVPN/core-api/internal/identity"
@@ -12,7 +11,7 @@ import (
 	"github.com/goravel/framework/contracts/route"
 )
 
-var scopeKey = regexp.MustCompile(`^[a-z0-9-]{2,55}$`)
+const scopeTitleRule = "required|string|min:2|max:55"
 
 func RegisterRoutes(router route.Router, service *Service) {
 	router.Get("/scopes", service.listHTTP)
@@ -28,7 +27,7 @@ type listMeta struct {
 }
 
 func (s *Service) listHTTP(ctx web.Context) web.Response {
-	query, response := httpapi.ReadListQuery(ctx, ctx.Request().Origin().URL.Query(), "title")
+	query, response := httpapi.ReadListQuery(ctx, ctx.Request().Origin().URL.Query(), "title", nil)
 	if response != nil {
 		return response
 	}
@@ -70,15 +69,15 @@ type createBody struct {
 }
 
 func (s *Service) createHTTP(ctx web.Context) web.Response {
-	var body *createBody
+	var body createBody
 	if response := httpapi.Decode(ctx, &body); response != nil {
 		return response
 	}
-	if body == nil || !scopeKey.MatchString(body.Key) {
-		return httpapi.Invalid(ctx, "key", "Use 2 to 55 lowercase letters, digits or hyphens")
-	}
-	if !validTitle(body.Title) {
-		return httpapi.Invalid(ctx, "title", "Title must be between 2 and 55 characters")
+	body.Title = strings.TrimSpace(body.Title)
+	if response := httpapi.ValidateFields(ctx, body, map[string]any{
+		"key": "required|string|regex:^[a-z0-9-]{2,55}$", "title": scopeTitleRule,
+	}); response != nil {
+		return response
 	}
 	active := true
 	if body.IsActive != nil {
@@ -118,9 +117,15 @@ func (s *Service) updateHTTP(ctx web.Context) web.Response {
 
 	var input UpdateInput
 	if body.Title != nil {
-		if err := json.Unmarshal(body.Title, &input.Title); err != nil || input.Title == nil || !validTitle(*input.Title) {
-			return httpapi.Invalid(ctx, "title", "Title must be between 2 and 55 characters")
+		var title string
+		if err := json.Unmarshal(body.Title, &title); err != nil {
+			return httpapi.Invalid(ctx, "title", "Title must be a string")
 		}
+		title = strings.TrimSpace(title)
+		if response := httpapi.ValidateFields(ctx, map[string]any{"title": title}, map[string]any{"title": scopeTitleRule}); response != nil {
+			return response
+		}
+		input.Title = &title
 	}
 	if body.Description != nil {
 		input.SetDescription = true
@@ -150,11 +155,6 @@ func (s *Service) deleteHTTP(ctx web.Context) web.Response {
 		return scopeError(ctx, err)
 	}
 	return httpapi.Data(ctx, scope, nil)
-}
-
-func validTitle(title string) bool {
-	length := utf8.RuneCountInString(title)
-	return length >= 2 && length <= 55
 }
 
 func scopeError(ctx web.Context, err error) web.Response {

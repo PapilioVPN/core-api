@@ -1,6 +1,9 @@
 package users
 
 import (
+	"strconv"
+	"strings"
+
 	"github.com/PapilioVPN/core-api/internal/httpapi"
 	"github.com/PapilioVPN/core-api/internal/identity"
 	"github.com/PapilioVPN/core-api/internal/roles"
@@ -21,16 +24,13 @@ type listMeta struct {
 
 func (s *Service) listHTTP(ctx web.Context) web.Response {
 	params := ctx.Request().Origin().URL.Query()
-	query, response := httpapi.ReadListQuery(ctx, params, "q")
+	query, response := httpapi.ReadListQuery(ctx, params, "q", map[string]any{"role_id": "sometimes|required|integer|min:1"})
 	if response != nil {
 		return response
 	}
 	filter := Filter{Query: query.Text, IsActive: query.IsActive}
 	if params.Has("role_id") {
-		roleID, ok := httpapi.PositiveID(params.Get("role_id"))
-		if !ok {
-			return httpapi.Invalid(ctx, "role_id", "Role ID must be a positive integer")
-		}
+		roleID, _ := strconv.ParseInt(strings.TrimSpace(ctx.Request().Query("role_id")), 10, 64)
 		filter.RoleID = &roleID
 	}
 
