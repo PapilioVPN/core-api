@@ -2,17 +2,17 @@ package scopes
 
 import (
 	"errors"
-	"mime"
 	"net/http"
-	"strconv"
 
+	"github.com/PapilioVPN/core-api/internal/auth"
+	"github.com/PapilioVPN/core-api/internal/httpinput"
 	web "github.com/goravel/framework/contracts/http"
 	"github.com/goravel/framework/contracts/route"
 	"github.com/goravel/framework/facades"
 )
 
 func RegisterRoutes(router route.Router, s Service) {
-	admin := router.Middleware(manageScopes{})
+	admin := router.Middleware(auth.Require(auth.SuperAdmin))
 	admin.Get("/admin/scopes", s.listHTTP)
 	admin.Get("/admin/scopes/{id}", s.getHTTP)
 	admin.Post("/admin/scopes", s.createHTTP)
@@ -36,7 +36,7 @@ func (s Service) listHTTP(ctx web.Context) web.Response {
 }
 
 func (s Service) getHTTP(ctx web.Context) web.Response {
-	id, ok := routeID(ctx)
+	id, ok := httpinput.ID(ctx, "id")
 	if !ok {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	}
@@ -49,7 +49,7 @@ func (s Service) getHTTP(ctx web.Context) web.Response {
 
 func (s Service) createHTTP(ctx web.Context) web.Response {
 	var input CreateInput
-	if result := bindBody(ctx, &input); result != nil {
+	if result := httpinput.BindJSON(ctx, &input, 16<<10); result != nil {
 		return result
 	}
 	rules := map[string]any{
@@ -67,12 +67,12 @@ func (s Service) createHTTP(ctx web.Context) web.Response {
 }
 
 func (s Service) updateHTTP(ctx web.Context) web.Response {
-	id, ok := routeID(ctx)
+	id, ok := httpinput.ID(ctx, "id")
 	if !ok {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	}
 	var fields map[string]any
-	if result := bindBody(ctx, &fields); result != nil {
+	if result := httpinput.BindJSON(ctx, &fields, 16<<10); result != nil {
 		return result
 	}
 	rules := map[string]any{
@@ -100,7 +100,7 @@ func (s Service) updateHTTP(ctx web.Context) web.Response {
 }
 
 func (s Service) deleteHTTP(ctx web.Context) web.Response {
-	id, ok := routeID(ctx)
+	id, ok := httpinput.ID(ctx, "id")
 	if !ok {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	}
@@ -108,28 +108,6 @@ func (s Service) deleteHTTP(ctx web.Context) web.Response {
 		return respondError(ctx, err)
 	}
 	return ctx.Response().NoContent()
-}
-
-func routeID(ctx web.Context) (int64, bool) {
-	id, err := strconv.ParseInt(ctx.Request().Route("id"), 10, 64)
-	return id, err == nil && id > 0
-}
-
-func bindBody(ctx web.Context, dest any) web.Response {
-	request := ctx.Request()
-	mediaType, _, err := mime.ParseMediaType(request.Header("Content-Type"))
-	if err != nil || mediaType != "application/json" {
-		return ctx.Response().NoContent(http.StatusUnsupportedMediaType)
-	}
-	request.Origin().Body = http.MaxBytesReader(ctx.Response().Writer(), request.Origin().Body, 16<<10)
-	if err := request.Bind(dest); err != nil {
-		var limitError *http.MaxBytesError
-		if errors.As(err, &limitError) {
-			return ctx.Response().NoContent(http.StatusRequestEntityTooLarge)
-		}
-		return ctx.Response().NoContent(http.StatusBadRequest)
-	}
-	return nil
 }
 
 func validate(ctx web.Context, input any, rules map[string]any) web.Response {
@@ -147,7 +125,7 @@ func respondError(ctx web.Context, err error) web.AbortableResponse {
 	switch {
 	case errors.Is(err, ErrNotFound):
 		return ctx.Response().NoContent(http.StatusNotFound)
-	case errors.Is(err, ErrKeyTaken):
+	case errors.Is(err, ErrKeyTaken), errors.Is(err, ErrInUse):
 		return ctx.Response().NoContent(http.StatusConflict)
 	case errors.Is(err, ErrInvalidPage), errors.Is(err, ErrEmptyPatch),
 		errors.Is(err, ErrInvalidKey), errors.Is(err, ErrInvalidTitle):

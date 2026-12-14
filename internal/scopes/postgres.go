@@ -14,6 +14,7 @@ var (
 	ErrUnavailable = errors.New("scope database is unavailable")
 	ErrNotFound    = errors.New("scope not found")
 	ErrKeyTaken    = errors.New("scope key already exists")
+	ErrInUse       = errors.New("scope is assigned to a role")
 )
 
 type Postgres struct {
@@ -90,6 +91,10 @@ func (p Postgres) Delete(ctx context.Context, id int64) error {
 		return ErrUnavailable
 	}
 	result, err := p.db.WithContext(ctx).Query().Where("id", id).Delete(&Scope{})
+	var constraint *pgconn.PgError
+	if errors.As(err, &constraint) && constraint.Code == "23503" {
+		return ErrInUse
+	}
 	return mutationResult(result, err)
 }
 

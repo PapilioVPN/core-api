@@ -6,6 +6,7 @@ import (
 	"github.com/PapilioVPN/core-api/config"
 	"github.com/PapilioVPN/core-api/database/migrations"
 	"github.com/PapilioVPN/core-api/internal/auth"
+	"github.com/PapilioVPN/core-api/internal/roles"
 	"github.com/PapilioVPN/core-api/internal/scopes"
 	"github.com/PapilioVPN/core-api/internal/users"
 	frameworkauth "github.com/goravel/framework/auth"
@@ -47,13 +48,18 @@ func Boot() app.Application {
 			}
 		}).
 		WithMigrations(func() []schema.Migration {
-			return []schema.Migration{migrations.CreateUsers{}, migrations.CreateScopes{}}
+			return []schema.Migration{
+				migrations.CreateUsers{},
+				migrations.CreateScopes{},
+				migrations.CreateRoles{},
+				migrations.CreateRoleScopes{},
+			}
 		}).
 		WithCommands(func() []console.Command {
 			return []console.Command{users.CreateAdminCommand{Users: userService()}}
 		}).
 		WithCallback(func() {
-			scopes.RegisterGate(facades.Gate())
+
 			facades.RateLimiter().For("login", func(ctx http.Context) http.Limit {
 				address := ctx.Request().Origin().RemoteAddr
 				if host, _, err := net.SplitHostPort(address); err == nil {
@@ -67,7 +73,11 @@ func Boot() app.Application {
 			router.Get("/health/live", func(ctx http.Context) http.Response {
 				return ctx.Response().Success().Json(http.Json{"status": "ok"})
 			})
-			auth.RegisterRoutes(router, auth.NewService(userService(), facades.Hash()))
+			accounts := userService()
+			roleService := roles.NewService(roles.NewPostgres(facades.Orm()))
+			auth.RegisterSuperAdminGate(facades.Gate())
+			auth.RegisterRoutes(router, auth.NewService(accounts, facades.Hash()))
+			roles.RegisterRoutes(router, roleService)
 			scopes.RegisterRoutes(router, scopes.NewService(scopes.NewPostgres(facades.Orm())))
 		}).
 		Create()

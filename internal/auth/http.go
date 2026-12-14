@@ -2,9 +2,9 @@ package auth
 
 import (
 	"errors"
-	"mime"
 	"net/http"
 
+	"github.com/PapilioVPN/core-api/internal/httpinput"
 	"github.com/PapilioVPN/core-api/internal/users"
 	web "github.com/goravel/framework/contracts/http"
 	"github.com/goravel/framework/contracts/route"
@@ -18,19 +18,9 @@ func RegisterRoutes(router route.Router, service Service) {
 }
 
 func (s Service) loginHTTP(ctx web.Context) web.Response {
-	request := ctx.Request()
-	mediaType, _, err := mime.ParseMediaType(request.Header("Content-Type"))
-	if err != nil || mediaType != "application/json" {
-		return ctx.Response().NoContent(http.StatusUnsupportedMediaType)
-	}
-	request.Origin().Body = http.MaxBytesReader(ctx.Response().Writer(), request.Origin().Body, 4096)
 	var input Credentials
-	if err := request.Bind(&input); err != nil {
-		var limitError *http.MaxBytesError
-		if errors.As(err, &limitError) {
-			return ctx.Response().NoContent(http.StatusRequestEntityTooLarge)
-		}
-		return ctx.Response().NoContent(http.StatusBadRequest)
+	if result := httpinput.BindJSON(ctx, &input, 4096); result != nil {
+		return result
 	}
 	rules := map[string]any{
 		"username": "required|string|max:64",
@@ -66,7 +56,7 @@ func profileHTTP(ctx web.Context) web.Response {
 	return ctx.Response().Header("Cache-Control", "no-store").Success().Json(user)
 }
 
-func respondError(ctx web.Context, err error) web.Response {
+func respondError(ctx web.Context, err error) web.AbortableResponse {
 	switch {
 	case errors.Is(err, ErrInvalidCredentials), errors.Is(err, ErrUnauthenticated):
 		return ctx.Response().Header("WWW-Authenticate", "Bearer").NoContent(http.StatusUnauthorized)
