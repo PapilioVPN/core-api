@@ -20,6 +20,7 @@ func Boot() {
 		"port":    config.Env("CORE_API_PORT", "8080"),
 		"drivers": map[string]any{
 			"gin": map[string]any{
+				"body_limit": 16,
 				"route": func() (route.Route, error) {
 					return gin.Route("gin"), nil
 				},

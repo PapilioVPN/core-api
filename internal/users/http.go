@@ -3,8 +3,8 @@ package users
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
-	"github.com/PapilioVPN/core-api/internal/httpinput"
 	web "github.com/goravel/framework/contracts/http"
 	"github.com/goravel/framework/contracts/route"
 	"github.com/goravel/framework/facades"
@@ -18,8 +18,8 @@ func RegisterRoutes(router route.Router, service Service, read, manage web.Middl
 }
 
 func (s Service) getHTTP(ctx web.Context) web.Response {
-	id, ok := httpinput.ID(ctx, "id")
-	if !ok {
+	id, idErr := strconv.ParseInt(ctx.Request().Route("id"), 10, 64)
+	if idErr != nil || id < 1 {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	}
 	user, err := s.Get(ctx, id)
@@ -30,15 +30,15 @@ func (s Service) getHTTP(ctx web.Context) web.Response {
 }
 
 func (s Service) assignRoleHTTP(ctx web.Context) web.Response {
-	id, ok := httpinput.ID(ctx, "id")
-	if !ok {
+	id, idErr := strconv.ParseInt(ctx.Request().Route("id"), 10, 64)
+	if idErr != nil || id < 1 {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	}
 	var input struct {
 		RoleID int64 `json:"role_id"`
 	}
-	if result := httpinput.BindJSON(ctx, &input, 4096); result != nil {
-		return result
+	if err := ctx.Request().Bind(&input); err != nil {
+		return ctx.Response().NoContent(http.StatusBadRequest)
 	}
 	if input.RoleID <= 0 {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)

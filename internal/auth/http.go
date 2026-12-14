@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/PapilioVPN/core-api/internal/httpinput"
 	"github.com/PapilioVPN/core-api/internal/users"
 	web "github.com/goravel/framework/contracts/http"
 	"github.com/goravel/framework/contracts/route"
@@ -19,8 +18,8 @@ func RegisterRoutes(router route.Router, service Service) {
 
 func (s Service) loginHTTP(ctx web.Context) web.Response {
 	var input Credentials
-	if result := httpinput.BindJSON(ctx, &input, 4096); result != nil {
-		return result
+	if err := ctx.Request().Bind(&input); err != nil {
+		return ctx.Response().NoContent(http.StatusBadRequest)
 	}
 	rules := map[string]any{
 		"username": "required|string|max:64",

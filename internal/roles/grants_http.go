@@ -2,8 +2,8 @@ package roles
 
 import (
 	"net/http"
+	"strconv"
 
-	"github.com/PapilioVPN/core-api/internal/httpinput"
 	web "github.com/goravel/framework/contracts/http"
 )
 
@@ -13,13 +13,13 @@ type attachInput struct {
 }
 
 func (s Service) attachHTTP(ctx web.Context) web.Response {
-	roleID, ok := httpinput.ID(ctx, "id")
-	if !ok {
+	roleID, idErr := strconv.ParseInt(ctx.Request().Route("id"), 10, 64)
+	if idErr != nil || roleID < 1 {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	}
 	var input attachInput
-	if result := httpinput.BindJSON(ctx, &input, 4096); result != nil {
-		return result
+	if err := ctx.Request().Bind(&input); err != nil {
+		return ctx.Response().NoContent(http.StatusBadRequest)
 	}
 	if input.ScopeID <= 0 {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
@@ -31,16 +31,16 @@ func (s Service) attachHTTP(ctx web.Context) web.Response {
 }
 
 func (s Service) updateScopeHTTP(ctx web.Context) web.Response {
-	roleID, roleOK := httpinput.ID(ctx, "id")
-	scopeID, scopeOK := httpinput.ID(ctx, "scope_id")
-	if !roleOK || !scopeOK {
+	roleID, roleErr := strconv.ParseInt(ctx.Request().Route("id"), 10, 64)
+	scopeID, scopeErr := strconv.ParseInt(ctx.Request().Route("scope_id"), 10, 64)
+	if roleErr != nil || scopeErr != nil || roleID < 1 || scopeID < 1 {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	}
 	var input struct {
 		Permissions []string `json:"permissions"`
 	}
-	if result := httpinput.BindJSON(ctx, &input, 4096); result != nil {
-		return result
+	if err := ctx.Request().Bind(&input); err != nil {
+		return ctx.Response().NoContent(http.StatusBadRequest)
 	}
 	if err := s.UpdateScope(ctx, roleID, scopeID, input.Permissions); err != nil {
 		return respondError(ctx, err)
@@ -49,9 +49,9 @@ func (s Service) updateScopeHTTP(ctx web.Context) web.Response {
 }
 
 func (s Service) detachHTTP(ctx web.Context) web.Response {
-	roleID, roleOK := httpinput.ID(ctx, "id")
-	scopeID, scopeOK := httpinput.ID(ctx, "scope_id")
-	if !roleOK || !scopeOK {
+	roleID, roleErr := strconv.ParseInt(ctx.Request().Route("id"), 10, 64)
+	scopeID, scopeErr := strconv.ParseInt(ctx.Request().Route("scope_id"), 10, 64)
+	if roleErr != nil || scopeErr != nil || roleID < 1 || scopeID < 1 {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	}
 	if err := s.DetachScope(ctx, roleID, scopeID); err != nil {

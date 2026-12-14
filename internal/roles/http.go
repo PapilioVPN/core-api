@@ -3,9 +3,9 @@ package roles
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/PapilioVPN/core-api/internal/auth"
-	"github.com/PapilioVPN/core-api/internal/httpinput"
 	web "github.com/goravel/framework/contracts/http"
 	"github.com/goravel/framework/contracts/route"
 	"github.com/goravel/framework/facades"
@@ -39,8 +39,8 @@ func (s Service) listHTTP(ctx web.Context) web.Response {
 }
 
 func (s Service) getHTTP(ctx web.Context) web.Response {
-	id, ok := httpinput.ID(ctx, "id")
-	if !ok {
+	id, idErr := strconv.ParseInt(ctx.Request().Route("id"), 10, 64)
+	if idErr != nil || id < 1 {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	}
 	role, err := s.Get(ctx, id)
@@ -52,8 +52,8 @@ func (s Service) getHTTP(ctx web.Context) web.Response {
 
 func (s Service) createHTTP(ctx web.Context) web.Response {
 	var input CreateInput
-	if result := httpinput.BindJSON(ctx, &input, 16<<10); result != nil {
-		return result
+	if err := ctx.Request().Bind(&input); err != nil {
+		return ctx.Response().NoContent(http.StatusBadRequest)
 	}
 	if result := validate(ctx, input, map[string]any{
 		"key": "required|string|max:55", "title": "required|string|max:55",
@@ -68,13 +68,13 @@ func (s Service) createHTTP(ctx web.Context) web.Response {
 }
 
 func (s Service) updateHTTP(ctx web.Context) web.Response {
-	id, ok := httpinput.ID(ctx, "id")
-	if !ok {
+	id, idErr := strconv.ParseInt(ctx.Request().Route("id"), 10, 64)
+	if idErr != nil || id < 1 {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	}
 	var fields map[string]any
-	if result := httpinput.BindJSON(ctx, &fields, 16<<10); result != nil {
-		return result
+	if err := ctx.Request().Bind(&fields); err != nil {
+		return ctx.Response().NoContent(http.StatusBadRequest)
 	}
 	validator, err := facades.Validation().Make(ctx, fields, map[string]any{
 		"key": "missing", "title": "sometimes|required|string|max:55",
@@ -98,8 +98,8 @@ func (s Service) updateHTTP(ctx web.Context) web.Response {
 }
 
 func (s Service) deleteHTTP(ctx web.Context) web.Response {
-	id, ok := httpinput.ID(ctx, "id")
-	if !ok {
+	id, idErr := strconv.ParseInt(ctx.Request().Route("id"), 10, 64)
+	if idErr != nil || id < 1 {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	}
 	if err := s.Delete(ctx, id); err != nil {

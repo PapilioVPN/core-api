@@ -14,6 +14,7 @@ import (
 	"github.com/goravel/framework/contracts/console"
 	"github.com/goravel/framework/contracts/database/schema"
 	app "github.com/goravel/framework/contracts/foundation"
+	"github.com/goravel/framework/contracts/foundation/configuration"
 	"github.com/goravel/framework/contracts/http"
 	"github.com/goravel/framework/database"
 	"github.com/goravel/framework/facades"
@@ -32,6 +33,9 @@ import (
 func Boot() app.Application {
 	return foundation.Setup().
 		WithConfig(config.Boot).
+		WithMiddleware(func(m configuration.Middleware) {
+			m.Append(jsonRequests{})
+		}).
 		WithProviders(func() []app.ServiceProvider {
 			return []app.ServiceProvider{
 				&log.ServiceProvider{},
