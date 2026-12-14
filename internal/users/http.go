@@ -1,0 +1,71 @@
+package users
+
+import (
+	"github.com/PapilioVPN/core-api/internal/httpapi"
+	"github.com/PapilioVPN/core-api/internal/identity"
+	"github.com/PapilioVPN/core-api/internal/roles"
+	web "github.com/goravel/framework/contracts/http"
+	"github.com/goravel/framework/contracts/route"
+)
+
+func RegisterRoutes(router route.Router, service *Service) {
+	router.Get("/users", service.listHTTP)
+	router.Get("/users/{id}", service.getHTTP)
+}
+
+type listMeta struct {
+	httpapi.PageMeta
+	Filters []any        `json:"filters"`
+	Roles   []roles.Role `json:"roles"`
+}
+
+func (s *Service) listHTTP(ctx web.Context) web.Response {
+	params := ctx.Request().Origin().URL.Query()
+	query, response := httpapi.ReadListQuery(ctx, params, "q")
+	if response != nil {
+		return response
+	}
+	filter := Filter{Query: query.Text, IsActive: query.IsActive}
+	if params.Has("role_id") {
+		roleID, ok := httpapi.PositiveID(params.Get("role_id"))
+		if !ok {
+			return httpapi.Invalid(ctx, "role_id", "Role ID must be a positive integer")
+		}
+		filter.RoleID = &roleID
+	}
+
+	result, err := s.List(ctx, identity.ActorFrom(ctx), filter, query.Page)
+	if err != nil {
+		return httpapi.OperationError(ctx, err, ErrNotFound, "user_not_found")
+	}
+	var active, inactive int64
+	for _, count := range result.ActiveCounts {
+		if count.IsActive {
+			active = count.Count
+		} else {
+			inactive = count.Count
+		}
+	}
+	options := make([]httpapi.FilterOption[int64], 0, len(result.RoleOptions))
+	for _, role := range result.RoleOptions {
+		options = append(options, httpapi.FilterOption[int64]{ID: role.ID, Label: role.Title, Count: role.Count})
+	}
+	roleFilter := httpapi.Filter[int64]{Key: "role_id", Title: "Role", Type: "radio", Options: options}
+	return httpapi.Data(ctx, result.Items, listMeta{
+		PageMeta: httpapi.PageMeta{Metadata: result.Pager, Pager: result.Pager},
+		Filters:  []any{roleFilter, httpapi.ActiveFilter(active, inactive)},
+		Roles:    result.Roles,
+	})
+}
+
+func (s *Service) getHTTP(ctx web.Context) web.Response {
+	id, ok := httpapi.PositiveID(ctx.Request().Route("id"))
+	if !ok {
+		return httpapi.Invalid(ctx, "id", "User ID must be a positive integer")
+	}
+	user, err := s.Get(ctx, identity.ActorFrom(ctx), id)
+	if err != nil {
+		return httpapi.OperationError(ctx, err, ErrNotFound, "user_not_found")
+	}
+	return httpapi.Data(ctx, user, nil)
+}
