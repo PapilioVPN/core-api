@@ -59,7 +59,7 @@ func (s Service) loginHTTP(ctx web.Context) web.Response {
 }
 
 func profileHTTP(ctx web.Context) web.Response {
-	user, err := currentUser(ctx)
+	user, err := CurrentUser(ctx)
 	if err != nil {
 		return respondError(ctx, err)
 	}
