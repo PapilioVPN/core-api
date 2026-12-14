@@ -9,11 +9,19 @@ import (
 	"github.com/PapilioVPN/core-api/internal/roles"
 	web "github.com/goravel/framework/contracts/http"
 	"github.com/goravel/framework/contracts/route"
+	"github.com/goravel/framework/http/middleware"
 )
 
 func RegisterRoutes(router route.Router, service *Service) {
 	router.Get("/users", service.listHTTP)
 	router.Get("/users/{id}", service.getHTTP)
+	router.Post("/users", service.createHTTP)
+	router.Patch("/users/{id}", service.patchHTTP)
+	router.Delete("/users/{id}", service.deleteHTTP)
+	router.Patch("/users/{id}/role", service.setRoleHTTP)
+	password := router.Middleware(middleware.Throttle("admin-password"))
+	password.Patch("/users/{id}/password", service.passwordHTTP)
+	password.Patch("/account/me/password", service.passwordHTTP)
 }
 
 type listMeta struct {

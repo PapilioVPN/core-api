@@ -7,17 +7,20 @@ import (
 	"github.com/PapilioVPN/core-api/internal/identity"
 	"github.com/PapilioVPN/core-api/internal/paging"
 	"github.com/PapilioVPN/core-api/internal/roles"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const maxRoleSuggestions = 5
 
 type Service struct {
-	repo  *Repository
-	roles *roles.Service
+	repo   *Repository
+	roles  *roles.Service
+	pool   *pgxpool.Pool
+	hasher passwordHasher
 }
 
-func NewService(repo *Repository, roleService *roles.Service) *Service {
-	return &Service{repo: repo, roles: roleService}
+func NewService(pool *pgxpool.Pool, roleService *roles.Service, hasher passwordHasher) *Service {
+	return &Service{repo: NewRepository(pool), pool: pool, roles: roleService, hasher: hasher}
 }
 
 type ResultPage struct {

@@ -54,7 +54,7 @@ func CreateAdmin(ctx context.Context, pool *pgxpool.Pool, hasher PasswordHasher,
 	var admin User
 	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		role, err := roles.NewRepository(tx).Ensure(ctx, roles.CreateInput{
-			Key: "super-admin", Title: "Super Admin", IsActive: true,
+			Key: roles.SuperAdminKey, Title: "Super Admin", IsActive: true,
 		})
 		if err != nil {
 			return fmt.Errorf("ensure super-admin role: %w", err)
