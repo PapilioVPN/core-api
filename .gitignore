@@ -1,0 +1,5 @@
+/.air/
+/core-api
+/.env
+/.env.*
+/storage/
