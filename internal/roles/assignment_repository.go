@@ -49,21 +49,26 @@ func (r *Repository) lockGrantActor(ctx context.Context, actor identity.Actor) (
 	return current, err
 }
 
-func (r *Repository) lockGrantRoles(ctx context.Context, actorRole, targetRole int64) (map[int64]bool, error) {
+type grantRole struct {
+	key    string
+	active bool
+}
+
+func (r *Repository) lockGrantRoles(ctx context.Context, actorRole, targetRole int64) (map[int64]grantRole, error) {
 	rows, err := r.db.Query(ctx, lockGrantRolesSQL, []int64{actorRole, targetRole})
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	roles := make(map[int64]bool, 2)
+	roles := make(map[int64]grantRole, 2)
 	for rows.Next() {
 		var id int64
-		var active bool
-		if err := rows.Scan(&id, &active); err != nil {
+		var role grantRole
+		if err := rows.Scan(&id, &role.key, &role.active); err != nil {
 			return nil, err
 		}
-		roles[id] = active
+		roles[id] = role
 	}
 	return roles, rows.Err()
 }

@@ -13,7 +13,7 @@ import (
 // RegisterAccess mounts access management behind its authentication middleware.
 func RegisterAccess(router route.Router, pool *pgxpool.Pool, authenticate web.Middleware) {
 	admin := router.Prefix("/admin").Middleware(authenticate, middleware.Throttle("admin-access"))
-	roleService := roles.NewService(roles.NewRepository(pool))
+	roleService := roles.NewService(pool)
 	userService := users.NewService(users.NewRepository(pool), roleService)
 	roles.RegisterRoutes(admin, roleService)
 	users.RegisterRoutes(admin, userService)

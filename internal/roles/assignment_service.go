@@ -93,7 +93,7 @@ func (s *Service) changeAssignments(ctx context.Context, actor identity.Actor, r
 	}
 
 	result := AssignmentBatch{Items: []Assignment{}}
-	err := pgx.BeginFunc(ctx, s.repo.db, func(tx pgx.Tx) error {
+	err := pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.Serializable}, func(tx pgx.Tx) error {
 		repo := NewRepository(tx)
 		current, err := repo.lockGrantActor(ctx, actor)
 		if err != nil {
@@ -112,15 +112,19 @@ func (s *Service) changeAssignments(ctx context.Context, actor identity.Actor, r
 		if err != nil {
 			return err
 		}
-		if !current.active || !current.superAdmin && !roles[current.roleID] ||
+		if !current.active || !current.superAdmin && !roles[current.roleID].active ||
 			current.revokedAt != nil || !current.expiresAt.After(time.Now()) {
 			return identity.ErrUnauthenticated
 		}
 		if !current.superAdmin && identity.Permission(accessMask)&op != op {
 			return identity.ErrForbidden
 		}
-		if _, ok := roles[roleID]; !ok {
+		target, ok := roles[roleID]
+		if !ok {
 			return ErrNotFound
+		}
+		if target.key == SuperAdminKey && !current.superAdmin {
+			return identity.ErrForbidden
 		}
 
 		accepted, issues := selectAssignments(op, items, scopeStates, current.superAdmin)

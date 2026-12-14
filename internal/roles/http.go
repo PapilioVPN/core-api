@@ -9,6 +9,9 @@ import (
 
 func RegisterRoutes(router route.Router, service *Service) {
 	router.Get("/roles", service.listHTTP)
+	router.Middleware(createAssignments).Post("/roles", service.createHTTP)
+	router.Middleware(updateAssignments).Patch("/roles/{role_id}", service.patchHTTP)
+	router.Middleware(deleteAssignments).Delete("/roles/{role_id}", service.deleteHTTP)
 	router.Get("/roles/{role_id}", service.getHTTP)
 	registerAssignmentRoutes(router, service)
 }

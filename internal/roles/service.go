@@ -6,14 +6,16 @@ import (
 
 	"github.com/PapilioVPN/core-api/internal/identity"
 	"github.com/PapilioVPN/core-api/internal/paging"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Service struct {
 	repo *Repository
+	pool *pgxpool.Pool
 }
 
-func NewService(repo *Repository) *Service {
-	return &Service{repo: repo}
+func NewService(pool *pgxpool.Pool) *Service {
+	return &Service{repo: NewRepository(pool), pool: pool}
 }
 
 type ResultPage struct {

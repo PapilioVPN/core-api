@@ -24,3 +24,11 @@ func Append(ctx context.Context, tx pgx.Tx, actorID int64, action, resourceType 
 	_, err = tx.Exec(ctx, appendSQL, actorID, action, resourceType, payload)
 	return err
 }
+
+func Record(ctx context.Context, tx pgx.Tx, actorID int64, action, resourceType string, id int64, details any) error {
+	payload, err := json.Marshal(details)
+	if err != nil {
+		return err
+	}
+	return Append(ctx, tx, actorID, action, resourceType, []Entry{{ResourceID: id, Details: payload}})
+}
