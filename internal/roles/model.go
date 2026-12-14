@@ -1,5 +1,7 @@
 package roles
 
+import "github.com/PapilioVPN/core-api/internal/grants"
+
 type Role struct {
 	ID          int64   `gorm:"primaryKey" json:"id"`
 	Key         string  `json:"key"`
@@ -36,24 +38,5 @@ type Patch struct {
 
 type Detail struct {
 	Role
-	Scopes []Grant `json:"scopes"`
+	Scopes []grants.Grant `json:"scopes"`
 }
-
-type Grant struct {
-	ScopeID     int64    `json:"scope_id"`
-	Key         string   `json:"key"`
-	Title       string   `json:"title"`
-	IsActive    bool     `json:"is_active"`
-	Permissions []string `json:"permissions"`
-}
-
-type Permission int16
-
-const (
-	Read Permission = 1 << iota
-	Create
-	Update
-	Delete
-)
-
-var permissionNames = [...]string{"read", "create", "update", "delete"}

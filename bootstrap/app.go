@@ -6,6 +6,7 @@ import (
 	"github.com/PapilioVPN/core-api/config"
 	"github.com/PapilioVPN/core-api/database/migrations"
 	"github.com/PapilioVPN/core-api/internal/auth"
+	"github.com/PapilioVPN/core-api/internal/grants"
 	"github.com/PapilioVPN/core-api/internal/roles"
 	"github.com/PapilioVPN/core-api/internal/scopes"
 	"github.com/PapilioVPN/core-api/internal/users"
@@ -79,11 +80,14 @@ func Boot() app.Application {
 				return ctx.Response().Success().Json(http.Json{"status": "ok"})
 			})
 			accounts := userService()
-			roleService := roles.NewService(roles.NewPostgres(facades.Orm()))
-			registerAccessGates(facades.Gate(), roleService)
+			permissions := grants.NewService(grants.NewPostgres(facades.Orm()))
+			roleService := roles.NewService(roles.NewPostgres(facades.Orm()), permissions)
+			registerAccessGates(facades.Gate(), permissions)
 			auth.RegisterRoutes(router, auth.NewService(accounts, facades.Hash()))
 			users.RegisterRoutes(router, accounts, auth.Require(users.ReadAbility), auth.Require(auth.SuperAdmin))
-			roles.RegisterRoutes(router, roleService)
+			manage := auth.Require(auth.SuperAdmin)
+			roles.RegisterRoutes(router, roleService, manage)
+			grants.RegisterRoutes(router, permissions, manage)
 			scopes.RegisterRoutes(router, scopes.NewService(scopes.NewPostgres(facades.Orm())))
 		}).
 		Create()

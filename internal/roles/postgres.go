@@ -12,11 +12,10 @@ import (
 
 var (
 	ErrUnavailable = errors.New("role database is unavailable")
-	ErrNotFound    = errors.New("role or scope assignment not found")
+	ErrNotFound    = errors.New("role not found")
 	ErrKeyTaken    = errors.New("role key already exists")
-	ErrScopeBound  = errors.New("scope is already assigned to the role")
-	ErrReference   = errors.New("role or scope does not exist")
-	ErrInUse       = errors.New("role is assigned to a user")
+
+	ErrInUse = errors.New("role is assigned to a user")
 )
 
 type Postgres struct {
@@ -85,7 +84,7 @@ func (p Postgres) Update(ctx context.Context, id int64, patch Patch) error {
 		columns["is_active"] = *patch.IsActive
 	}
 	result, err := p.db.WithContext(ctx).Query().Model(&Role{}).Where("id", id).Update(columns)
-	return mutationResult(result, err)
+	return checkWrite(result, err)
 }
 
 func (p Postgres) Delete(ctx context.Context, id int64) error {
@@ -97,87 +96,10 @@ func (p Postgres) Delete(ctx context.Context, id int64) error {
 	if errors.As(err, &conflict) && conflict.Code == "23503" {
 		return ErrInUse
 	}
-	return mutationResult(result, err)
+	return checkWrite(result, err)
 }
 
-type roleScope struct {
-	RoleID      int64 `gorm:"primaryKey;autoIncrement:false"`
-	ScopeID     int64 `gorm:"primaryKey;autoIncrement:false"`
-	Permissions Permission
-}
-
-type grantRow struct {
-	ScopeID  int64
-	Key      string
-	Title    string
-	IsActive bool
-	Mask     Permission `gorm:"column:permissions"`
-}
-
-func (p Postgres) Grants(ctx context.Context, roleID int64) ([]grantRow, error) {
-	if p.db == nil {
-		return nil, ErrUnavailable
-	}
-	rows := []grantRow{}
-	err := p.db.WithContext(ctx).Query().Table("role_scopes").
-		Join("JOIN scopes ON scopes.id = role_scopes.scope_id").
-		Where("role_scopes.role_id", roleID).
-		Select("role_scopes.scope_id", "role_scopes.permissions", "scopes.key", "scopes.title", "scopes.is_active").
-		OrderBy("scope_id").
-		Get(&rows)
-	return rows, err
-}
-
-func (p Postgres) AttachScope(ctx context.Context, roleID, scopeID int64, mask Permission) error {
-	if p.db == nil {
-		return ErrUnavailable
-	}
-	err := p.db.WithContext(ctx).Query().Create(&roleScope{RoleID: roleID, ScopeID: scopeID, Permissions: mask})
-	var conflict *pgconn.PgError
-	if errors.As(err, &conflict) {
-		switch conflict.Code {
-		case "23503":
-			return ErrReference
-		case "23505":
-			return ErrScopeBound
-		}
-	}
-	return err
-}
-
-func (p Postgres) UpdateScope(ctx context.Context, roleID, scopeID int64, mask Permission) error {
-	if p.db == nil {
-		return ErrUnavailable
-	}
-	result, err := p.db.WithContext(ctx).Query().Model(&roleScope{}).
-		Where("role_id", roleID).Where("scope_id", scopeID).Update("permissions", mask)
-	return mutationResult(result, err)
-}
-
-func (p Postgres) DetachScope(ctx context.Context, roleID, scopeID int64) error {
-	if p.db == nil {
-		return ErrUnavailable
-	}
-	result, err := p.db.WithContext(ctx).Query().Where("role_id", roleID).Where("scope_id", scopeID).Delete(&roleScope{})
-	return mutationResult(result, err)
-}
-
-func (p Postgres) Allows(ctx context.Context, roleID int64, scope string, permission Permission) (bool, error) {
-	if p.db == nil {
-		return false, ErrUnavailable
-	}
-	return p.db.WithContext(ctx).Query().Table("role_scopes").
-		Join("JOIN roles ON roles.id = role_scopes.role_id").
-		Join("JOIN scopes ON scopes.id = role_scopes.scope_id").
-		Where("role_scopes.role_id", roleID).
-		Where("roles.is_active", true).
-		Where("scopes.key", scope).
-		Where("scopes.is_active", true).
-		Where("(role_scopes.permissions & ?) = ?", permission, permission).
-		Exists()
-}
-
-func mutationResult(result *db.Result, err error) error {
+func checkWrite(result *db.Result, err error) error {
 	if err != nil {
 		return err
 	}

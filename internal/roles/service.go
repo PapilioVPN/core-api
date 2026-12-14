@@ -5,9 +5,10 @@ import (
 	"errors"
 	"math"
 	"regexp"
-	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/PapilioVPN/core-api/internal/grants"
 )
 
 var (
@@ -15,17 +16,17 @@ var (
 	ErrInvalidKey   = errors.New("invalid role key")
 	ErrInvalidTitle = errors.New("invalid role title")
 	ErrEmptyPatch   = errors.New("at least one role field is required")
-	ErrPermissions  = errors.New("choose one or more distinct permissions")
 )
 
 var roleKey = regexp.MustCompile(`^[a-z][a-z0-9-]{0,54}$`)
 
 type Service struct {
-	repo Postgres
+	repo   Postgres
+	grants grants.Service
 }
 
-func NewService(repo Postgres) Service {
-	return Service{repo: repo}
+func NewService(repo Postgres, permissions grants.Service) Service {
+	return Service{repo: repo, grants: permissions}
 }
 
 func (s Service) List(ctx context.Context, query ListQuery) (Page, error) {
@@ -41,21 +42,8 @@ func (s Service) Get(ctx context.Context, id int64) (Detail, error) {
 	if err != nil {
 		return Detail{}, err
 	}
-	grants, err := s.repo.Grants(ctx, id)
-	if err != nil {
-		return Detail{}, err
-	}
-	result := Detail{Role: role, Scopes: make([]Grant, 0, len(grants))}
-	for _, row := range grants {
-		grant := Grant{ScopeID: row.ScopeID, Key: row.Key, Title: row.Title, IsActive: row.IsActive}
-		for index, name := range permissionNames {
-			if row.Mask&(1<<index) != 0 {
-				grant.Permissions = append(grant.Permissions, name)
-			}
-		}
-		result.Scopes = append(result.Scopes, grant)
-	}
-	return result, nil
+	scopes, err := s.grants.ListForRole(ctx, id)
+	return Detail{Role: role, Scopes: scopes}, err
 }
 
 func (s Service) Create(ctx context.Context, input CreateInput) (Role, error) {
@@ -92,48 +80,6 @@ func (s Service) Update(ctx context.Context, id int64, patch Patch) error {
 
 func (s Service) Delete(ctx context.Context, id int64) error {
 	return s.repo.Delete(ctx, id)
-}
-
-func (s Service) AttachScope(ctx context.Context, roleID, scopeID int64, permissions []string) error {
-	mask, err := permissionMask(permissions)
-	if err != nil {
-		return err
-	}
-	return s.repo.AttachScope(ctx, roleID, scopeID, mask)
-}
-
-func (s Service) UpdateScope(ctx context.Context, roleID, scopeID int64, permissions []string) error {
-	mask, err := permissionMask(permissions)
-	if err != nil {
-		return err
-	}
-	return s.repo.UpdateScope(ctx, roleID, scopeID, mask)
-}
-
-func (s Service) DetachScope(ctx context.Context, roleID, scopeID int64) error {
-	return s.repo.DetachScope(ctx, roleID, scopeID)
-}
-
-func (s Service) Allows(ctx context.Context, roleID int64, scope string, permission Permission) (bool, error) {
-	if roleID <= 0 || permission == 0 || permission & ^(Read|Create|Update|Delete) != 0 {
-		return false, nil
-	}
-	return s.repo.Allows(ctx, roleID, scope, permission)
-}
-
-func permissionMask(permissions []string) (Permission, error) {
-	var mask Permission
-	for _, name := range permissions {
-		index := slices.Index(permissionNames[:], name)
-		if index == -1 || mask&(1<<index) != 0 {
-			return 0, ErrPermissions
-		}
-		mask |= 1 << index
-	}
-	if mask == 0 {
-		return 0, ErrPermissions
-	}
-	return mask, nil
 }
 
 func roleTitle(value string) (string, error) {

@@ -5,22 +5,20 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/PapilioVPN/core-api/internal/auth"
+	"github.com/PapilioVPN/core-api/internal/grants"
 	web "github.com/goravel/framework/contracts/http"
 	"github.com/goravel/framework/contracts/route"
 	"github.com/goravel/framework/facades"
 )
 
-func RegisterRoutes(router route.Router, s Service) {
-	admin := router.Middleware(auth.Require(auth.SuperAdmin))
+func RegisterRoutes(router route.Router, s Service, manage web.Middleware) {
+	admin := router.Middleware(manage)
 	admin.Get("/admin/roles", s.listHTTP)
 	admin.Get("/admin/roles/{id}", s.getHTTP)
 	admin.Post("/admin/roles", s.createHTTP)
 	admin.Patch("/admin/roles/{id}", s.updateHTTP)
 	admin.Delete("/admin/roles/{id}", s.deleteHTTP)
-	admin.Post("/admin/roles/{id}/scopes", s.attachHTTP)
-	admin.Patch("/admin/roles/{id}/scopes/{scope_id}", s.updateScopeHTTP)
-	admin.Delete("/admin/roles/{id}/scopes/{scope_id}", s.detachHTTP)
+
 }
 
 func (s Service) listHTTP(ctx web.Context) web.Response {
@@ -121,14 +119,14 @@ func validate(ctx web.Context, input any, rules map[string]any) web.Response {
 
 func respondError(ctx web.Context, err error) web.Response {
 	switch {
-	case errors.Is(err, ErrNotFound), errors.Is(err, ErrReference):
+	case errors.Is(err, ErrNotFound):
 		return ctx.Response().NoContent(http.StatusNotFound)
-	case errors.Is(err, ErrKeyTaken), errors.Is(err, ErrScopeBound), errors.Is(err, ErrInUse):
+	case errors.Is(err, ErrKeyTaken), errors.Is(err, ErrInUse):
 		return ctx.Response().NoContent(http.StatusConflict)
 	case errors.Is(err, ErrInvalidPage), errors.Is(err, ErrInvalidKey), errors.Is(err, ErrInvalidTitle),
-		errors.Is(err, ErrEmptyPatch), errors.Is(err, ErrPermissions):
+		errors.Is(err, ErrEmptyPatch):
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
-	case errors.Is(err, ErrUnavailable):
+	case errors.Is(err, ErrUnavailable), errors.Is(err, grants.ErrUnavailable):
 		return ctx.Response().NoContent(http.StatusServiceUnavailable)
 	default:
 		facades.Log().Errorf("Role operation failed: %v", err)
