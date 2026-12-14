@@ -29,10 +29,3 @@ func (s Service) List(ctx context.Context, input ListQuery) (Page, error) {
 func (s Service) Get(ctx context.Context, id int64) (Event, error) {
 	return s.repo.Find(ctx, id)
 }
-
-func (s Service) RecordLogin(ctx context.Context, id int64, username string) error {
-	return s.repo.Insert(ctx, &Event{
-		ActorID: &id, ActorUsername: &username,
-		ResourceType: "user", ResourceID: id, Action: "login",
-	})
-}

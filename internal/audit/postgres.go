@@ -89,10 +89,3 @@ func (p Postgres) Find(ctx context.Context, id int64) (Event, error) {
 	}
 	return event, err
 }
-
-func (p Postgres) Insert(ctx context.Context, event *Event) error {
-	if p.db == nil {
-		return ErrUnavailable
-	}
-	return p.db.WithContext(ctx).Query().Create(event)
-}

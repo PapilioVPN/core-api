@@ -13,7 +13,9 @@ import (
 
 func RegisterRoutes(router route.Router, service Service) {
 	router.Middleware(middleware.Throttle("login")).Post("/admin/auth/tokens", service.loginHTTP)
-
+	sessions := router.Middleware(middleware.Throttle("session"))
+	sessions.Post("/admin/auth/refresh-tokens", service.refreshHTTP)
+	sessions.Delete("/admin/auth/refresh-tokens", service.logoutHTTP)
 }
 
 func (s Service) loginHTTP(ctx web.Context) web.Response {
@@ -36,27 +38,42 @@ func (s Service) loginHTTP(ctx web.Context) web.Response {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	}
 
-	user, err := s.VerifyCredentials(ctx, input)
+	token, err := s.Login(ctx, input)
 	if err != nil {
-		return respondError(ctx, err)
-	}
-	token, err := issueToken(ctx, user)
-	if err != nil {
-		return respondError(ctx, err)
-	}
-	if err := s.checkSignIn(ctx, user); err != nil {
-		return respondError(ctx, err)
-	}
-	if err := s.audit.RecordLogin(ctx, user.ID, user.Username); err != nil {
 		return respondError(ctx, err)
 	}
 	return ctx.Response().Header("Cache-Control", "no-store").Success().Json(token)
+}
+
+func (s Service) refreshHTTP(ctx web.Context) web.Response {
+	var input Refresh
+	if err := ctx.Request().Bind(&input); err != nil {
+		return ctx.Response().NoContent(http.StatusBadRequest)
+	}
+	token, err := s.Refresh(ctx, input)
+	if err != nil {
+		return respondError(ctx, err)
+	}
+	return ctx.Response().Header("Cache-Control", "no-store").Success().Json(token)
+}
+
+func (s Service) logoutHTTP(ctx web.Context) web.Response {
+	var input Refresh
+	if err := ctx.Request().Bind(&input); err != nil {
+		return ctx.Response().NoContent(http.StatusBadRequest)
+	}
+	if err := s.Logout(ctx, input); err != nil {
+		return respondError(ctx, err)
+	}
+	return ctx.Response().NoContent()
 }
 
 func respondError(ctx web.Context, err error) web.AbortableResponse {
 	switch {
 	case errors.Is(err, ErrInvalidCredentials), errors.Is(err, ErrUnauthenticated):
 		return ctx.Response().Header("WWW-Authenticate", "Bearer").NoContent(http.StatusUnauthorized)
+	case errors.Is(err, ErrRefreshInput):
+		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	case errors.Is(err, ErrSessionRenewal):
 		return ctx.Response().Header("Retry-After", "1").NoContent(http.StatusServiceUnavailable)
 	case errors.Is(err, users.ErrUnavailable):

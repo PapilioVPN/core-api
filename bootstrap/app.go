@@ -63,6 +63,7 @@ func Boot() app.Application {
 				migrations.AddRoleToUsers{},
 				migrations.AddOperatorProfile{},
 				migrations.CreateAccessAudit{},
+				migrations.CreateAuthSessions{},
 			}
 		}).
 		WithCommands(func() []console.Command {
@@ -70,11 +71,10 @@ func Boot() app.Application {
 		}).
 		WithCallback(func() {
 			facades.RateLimiter().For("login", func(ctx http.Context) http.Limit {
-				address := ctx.Request().Origin().RemoteAddr
-				if host, _, err := net.SplitHostPort(address); err == nil {
-					address = host
-				}
-				return limit.PerMinute(10).By(address)
+				return limit.PerMinute(10).By(clientIP(ctx))
+			})
+			facades.RateLimiter().For("session", func(ctx http.Context) http.Limit {
+				return limit.PerMinute(30).By(clientIP(ctx))
 			})
 		}).
 		WithRouting(func() {
@@ -89,7 +89,7 @@ func Boot() app.Application {
 			trail := audit.NewService(audit.NewPostgres(db))
 			manage := auth.Require(auth.SuperAdmin)
 			registerAccessGates(facades.Gate(), permissions)
-			auth.RegisterRoutes(router, auth.NewService(operators, hasher, trail))
+			auth.RegisterRoutes(router, auth.NewService(operators, hasher, auth.NewPostgres(db)))
 			account.RegisterRoutes(router, account.NewService(account.NewPostgres(db), hasher))
 			users.RegisterRoutes(router, operators, auth.Require(users.ReadAbility), manage)
 			roles.RegisterRoutes(router, roleService, manage)
@@ -102,4 +102,12 @@ func Boot() app.Application {
 
 func userService() users.Service {
 	return users.NewService(users.NewPostgres(facades.Orm()), facades.Hash())
+}
+
+func clientIP(ctx http.Context) string {
+	address := ctx.Request().Origin().RemoteAddr
+	if host, _, err := net.SplitHostPort(address); err == nil {
+		return host
+	}
+	return address
 }

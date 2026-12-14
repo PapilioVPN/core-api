@@ -1,8 +1,9 @@
 package auth
 
 import (
+	"crypto/rand"
 	"errors"
-	"time"
+	"strings"
 
 	"github.com/PapilioVPN/core-api/internal/users"
 	"github.com/goravel/framework/contracts/http"
@@ -15,12 +16,22 @@ var (
 	ErrSessionRenewal  = errors.New("retry sign-in after the session cutoff")
 )
 
-func issueToken(ctx http.Context, user users.User) (Token, error) {
-	if user.SessionsValidAfter != nil && time.Now().Truncate(time.Second).Before(*user.SessionsValidAfter) {
-		return Token{}, ErrSessionRenewal
+const sessionPrefix = "s_"
+
+func issueToken(ctx http.Context) (Token, Session, error) {
+	accessKey := sessionPrefix + rand.Text()
+	refresh := rand.Text()
+	guard := facades.Auth(ctx)
+	access, err := guard.LoginUsingID(accessKey)
+	if err != nil {
+		return Token{}, Session{}, err
 	}
-	value, err := facades.Auth(ctx).Login(&user)
-	return Token{AccessToken: value, TokenType: "bearer"}, err
+	payload, err := guard.Parse(access)
+	if err != nil {
+		return Token{}, Session{}, err
+	}
+	return Token{AccessToken: access, RefreshToken: refresh, TokenType: "bearer", AccessExpiresAt: payload.ExpireAt},
+		Session{AccessKey: accessKey, RefreshHash: hashRefresh(refresh), CreatedAt: payload.IssuedAt}, nil
 }
 
 // CurrentUser resolves the active account from the request's bearer token.
@@ -30,6 +41,9 @@ func CurrentUser(ctx http.Context) (users.User, error) {
 	payload, err := guard.Parse(ctx.Request().Header("Authorization"))
 	if err != nil {
 		return user, ErrUnauthenticated
+	}
+	if strings.HasPrefix(payload.Key, sessionPrefix) {
+		return NewPostgres(facades.Orm()).User(ctx, payload.Key)
 	}
 	err = guard.User(&user)
 	if errors.Is(err, goravelerrors.OrmRecordNotFound) || err == nil && !user.IsActive {
