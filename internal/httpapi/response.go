@@ -8,6 +8,7 @@ import (
 	"github.com/PapilioVPN/core-api/internal/identity"
 	"github.com/PapilioVPN/core-api/internal/paging"
 	web "github.com/goravel/framework/contracts/http"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type Envelope struct {
@@ -48,12 +49,12 @@ type errorEnvelope struct {
 
 func Data(ctx web.Context, data any, meta any) web.Response {
 	ctx.Response().Header("Cache-Control", "no-store")
-	return ctx.Response().Json(http.StatusOK, Envelope{Success: true, Data: data, Meta: meta})
+	return ctx.Response().Success().Json(Envelope{Success: true, Data: data, Meta: meta})
 }
 
 func Created(ctx web.Context, data any) web.Response {
 	ctx.Response().Header("Cache-Control", "no-store")
-	return ctx.Response().Json(http.StatusCreated, Envelope{Success: true, Data: data})
+	return ctx.Response().Status(http.StatusCreated).Json(Envelope{Success: true, Data: data})
 }
 
 func Conflict(ctx web.Context, code string) web.Response {
@@ -67,12 +68,15 @@ func Invalid(ctx web.Context, field, message string) web.Response {
 }
 
 func OperationError(ctx web.Context, err, notFound error, missingCode string) web.Response {
+	var databaseError *pgconn.PgError
 	switch {
 	case errors.Is(err, identity.ErrUnauthenticated):
 		ctx.Response().Header("WWW-Authenticate", "Bearer")
 		return Failure(ctx, http.StatusUnauthorized, "authentication_required")
 	case errors.Is(err, identity.ErrForbidden):
 		return Failure(ctx, http.StatusForbidden, "access_denied")
+	case errors.As(err, &databaseError) && (databaseError.Code == "40001" || databaseError.Code == "40P01"):
+		return Conflict(ctx, "access_changed")
 	case errors.Is(err, paging.ErrInvalid):
 		return Invalid(ctx, "page", "Invalid pagination")
 	case errors.Is(err, notFound):
@@ -83,7 +87,7 @@ func OperationError(ctx web.Context, err, notFound error, missingCode string) we
 	}
 }
 
-func Failure(ctx web.Context, status int, code string) web.Response {
+func Failure(ctx web.Context, status int, code string) web.AbortableResponse {
 	return ctx.Response().Json(status, errorEnvelope{Error: &errorDetail{Code: code}})
 }
 

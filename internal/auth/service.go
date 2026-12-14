@@ -8,6 +8,7 @@ import (
 
 	"github.com/PapilioVPN/core-api/internal/identity"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const sessionLifetime = 7 * 24 * time.Hour
@@ -20,15 +21,16 @@ type PasswordVerifier interface {
 }
 
 type Service struct {
+	pool     *pgxpool.Pool
 	repo     *Repository
 	verifier PasswordVerifier
 	key      []byte
 	slots    chan struct{}
 }
 
-func NewService(repo *Repository, verifier PasswordVerifier, appKey string) *Service {
+func NewService(pool *pgxpool.Pool, verifier PasswordVerifier, appKey string) *Service {
 	return &Service{
-		repo: repo, verifier: verifier, key: accessKey(appKey), slots: make(chan struct{}, 2),
+		pool: pool, repo: NewRepository(pool), verifier: verifier, key: accessKey(appKey), slots: make(chan struct{}, 2),
 	}
 }
 
@@ -61,7 +63,7 @@ func (s *Service) Login(ctx context.Context, username, password string) (TokenPa
 	}
 
 	var pair TokenPair
-	err = pgx.BeginFunc(ctx, s.repo.db, func(tx pgx.Tx) error {
+	err = pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.Serializable}, func(tx pgx.Tx) error {
 		repo := NewRepository(tx)
 		current, err := repo.lockCredential(ctx, credential.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -92,18 +94,7 @@ func (s *Service) Authenticate(ctx context.Context, raw string) (Profile, error)
 	if err != nil {
 		return Profile{}, err
 	}
-	profile, err := s.repo.profile(ctx, userID, sessionID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Profile{}, ErrSessionUnavailable
-	}
-	if err != nil {
-		return Profile{}, fmt.Errorf("read admin session: %w", err)
-	}
-	if profile.RevokedAt != nil || !profile.ExpiresAt.After(time.Now()) || !profile.canSignIn() {
-		return Profile{}, ErrSessionUnavailable
-	}
-	profile.Profile.sessionID = sessionID
-	return profile.Profile, nil
+	return s.repo.activeProfile(ctx, userID, sessionID)
 }
 
 func (s *Service) Refresh(ctx context.Context, token string) (TokenPair, error) {

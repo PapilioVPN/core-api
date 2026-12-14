@@ -3,6 +3,10 @@ package auth
 import (
 	"context"
 	_ "embed"
+	"errors"
+	"time"
+
+	"github.com/PapilioVPN/core-api/internal/identity"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -49,4 +53,33 @@ func (r *Repository) profile(ctx context.Context, userID int64, sessionID string
 	)
 	p.superAdmin = p.IsSuperAdmin
 	return p, err
+}
+
+func (r *Repository) activeProfile(ctx context.Context, userID int64, sessionID string) (Profile, error) {
+	if userID < 1 || sessionID == "" {
+		return Profile{}, ErrSessionUnavailable
+	}
+	profile, err := r.profile(ctx, userID, sessionID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Profile{}, ErrSessionUnavailable
+	}
+	if err != nil {
+		return Profile{}, err
+	}
+	if profile.RevokedAt != nil || !profile.ExpiresAt.After(time.Now()) || !profile.canSignIn() {
+		return Profile{}, ErrSessionUnavailable
+	}
+	profile.Profile.sessionID = sessionID
+	return profile.Profile, nil
+}
+
+func (r *Repository) SessionActor(ctx context.Context, actor identity.Actor) (identity.Actor, error) {
+	profile, err := r.activeProfile(ctx, actor.UserID, actor.SessionID)
+	if errors.Is(err, ErrSessionUnavailable) {
+		return identity.Actor{}, identity.ErrUnauthenticated
+	}
+	if err != nil {
+		return identity.Actor{}, err
+	}
+	return profile.actor(), nil
 }

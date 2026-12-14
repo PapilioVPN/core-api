@@ -3,6 +3,8 @@ package auth
 import (
 	"errors"
 	"time"
+
+	"github.com/PapilioVPN/core-api/internal/identity"
 )
 
 var (
@@ -65,4 +67,8 @@ type profileState struct {
 	accountState
 	ExpiresAt time.Time
 	RevokedAt *time.Time
+}
+
+func (p Profile) actor() identity.Actor {
+	return identity.Actor{UserID: p.ID, SessionID: p.sessionID, SuperAdmin: p.IsSuperAdmin, Grants: p.Scopes}
 }

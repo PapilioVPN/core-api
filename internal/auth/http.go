@@ -10,6 +10,7 @@ import (
 	"github.com/PapilioVPN/core-api/internal/identity"
 	web "github.com/goravel/framework/contracts/http"
 	"github.com/goravel/framework/contracts/route"
+	"github.com/goravel/framework/http/middleware"
 )
 
 type loginBody struct {
@@ -21,11 +22,12 @@ type refreshBody struct {
 	Token string `json:"refresh_token"`
 }
 
-func RegisterRoutes(router route.Router, s *Service, throttle web.Middleware) {
-	router.Middleware(throttle).Post("/admin/auth/tokens", s.loginHTTP)
-	router.Post("/admin/auth/refresh-tokens", s.refreshHTTP)
-	router.Delete("/admin/auth/refresh-tokens", s.logoutHTTP)
-	router.Middleware(Middleware{Service: s}).Get("/admin/account/me", meHTTP)
+func RegisterRoutes(router route.Router, s *Service) {
+	router.Middleware(middleware.Throttle("admin-login")).Post("/admin/auth/tokens", s.loginHTTP)
+	refresh := router.Middleware(middleware.Throttle("admin-refresh"))
+	refresh.Post("/admin/auth/refresh-tokens", s.refreshHTTP)
+	refresh.Delete("/admin/auth/refresh-tokens", s.logoutHTTP)
+	router.Middleware(Middleware{Service: s}, middleware.Throttle("admin-access")).Get("/admin/account/me", meHTTP)
 }
 
 func (s *Service) loginHTTP(ctx web.Context) web.Response {
@@ -33,11 +35,12 @@ func (s *Service) loginHTTP(ctx web.Context) web.Response {
 	if response := httpapi.Decode(ctx, &body); response != nil {
 		return response
 	}
-	if _, ok := identity.Username(body.Username); !ok {
-		return httpapi.Invalid(ctx, "username", "Use 3 to 64 letters, digits, dots, underscores or hyphens")
-	}
-	if len(body.Password) == 0 || len(body.Password) > 128 {
-		return httpapi.Invalid(ctx, "password", "Enter a password of up to 128 bytes")
+	body.Username, _ = identity.Username(body.Username)
+	if response := httpapi.ValidateFields(ctx, body, map[string]any{
+		"username": "required|string|regex:" + identity.UsernamePattern,
+		"password": "required|string|max:128",
+	}); response != nil {
+		return response
 	}
 	pair, err := s.Login(ctx.Request().Origin().Context(), body.Username, body.Password)
 	if err != nil {
@@ -89,11 +92,7 @@ func (m Middleware) Handle(ctx web.Context) {
 		abort(ctx, err)
 		return
 	}
-	actor := identity.Actor{
-		UserID: profile.ID, SessionID: profile.sessionID,
-		SuperAdmin: profile.IsSuperAdmin, Grants: profile.Scopes,
-	}
-	requestContext := identity.WithActor(request.Context(), actor)
+	requestContext := identity.WithActor(request.Context(), profile.actor())
 	ctx.WithContext(context.WithValue(requestContext, profileKey{}, profile))
 	ctx.Request().Next()
 }

@@ -53,3 +53,7 @@ func (a Actor) Require(scope string, permission Permission) error {
 func (a Actor) RequireAccess(permission Permission) error {
 	return a.Require("access", permission)
 }
+
+func (a Actor) CanDelegate(scope string, mask int) bool {
+	return a.SuperAdmin || a.Grants[scope]&mask == mask
+}
