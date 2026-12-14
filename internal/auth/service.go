@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/PapilioVPN/core-api/internal/audit"
 	"github.com/PapilioVPN/core-api/internal/users"
 	"github.com/goravel/framework/contracts/hash"
 	goravelerrors "github.com/goravel/framework/errors"
@@ -17,10 +18,11 @@ const dummyHash = "$argon2id$v=19$m=32768,t=2,p=1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAA
 type Service struct {
 	users users.Service
 	hash  hash.Hash
+	audit audit.Service
 }
 
-func NewService(accounts users.Service, hasher hash.Hash) Service {
-	return Service{users: accounts, hash: hasher}
+func NewService(accounts users.Service, hasher hash.Hash, trail audit.Service) Service {
+	return Service{users: accounts, hash: hasher, audit: trail}
 }
 
 func (s Service) VerifyCredentials(ctx context.Context, credentials Credentials) (users.User, error) {
@@ -37,4 +39,19 @@ func (s Service) VerifyCredentials(ctx context.Context, credentials Credentials)
 		return users.User{}, ErrInvalidCredentials
 	}
 	return user, nil
+}
+
+func (s Service) checkSignIn(ctx context.Context, user users.User) error {
+	current, err := s.users.Get(ctx, user.ID)
+	if errors.Is(err, users.ErrNotFound) || err == nil && (!current.IsActive || current.PasswordHash != user.PasswordHash) {
+		return ErrInvalidCredentials
+	}
+	if err != nil {
+		return err
+	}
+	if current.SessionsValidAfter != nil &&
+		(user.SessionsValidAfter == nil || !current.SessionsValidAfter.Equal(*user.SessionsValidAfter)) {
+		return ErrSessionRenewal
+	}
+	return nil
 }

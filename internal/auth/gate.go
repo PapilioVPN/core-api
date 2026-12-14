@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/PapilioVPN/core-api/internal/audit"
 	"github.com/PapilioVPN/core-api/internal/users"
 	gate "github.com/goravel/framework/auth/access"
 	"github.com/goravel/framework/contracts/auth/access"
@@ -37,5 +38,6 @@ func (ability Require) Handle(ctx web.Context) {
 		_ = ctx.Response().NoContent(http.StatusForbidden).Abort()
 		return
 	}
+	ctx.WithContext(audit.WithActor(ctx.Request().Origin().Context(), user.ID, user.Username))
 	ctx.Request().Next()
 }

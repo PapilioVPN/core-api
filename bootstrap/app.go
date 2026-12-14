@@ -5,6 +5,8 @@ import (
 
 	"github.com/PapilioVPN/core-api/config"
 	"github.com/PapilioVPN/core-api/database/migrations"
+	"github.com/PapilioVPN/core-api/internal/account"
+	"github.com/PapilioVPN/core-api/internal/audit"
 	"github.com/PapilioVPN/core-api/internal/auth"
 	"github.com/PapilioVPN/core-api/internal/grants"
 	"github.com/PapilioVPN/core-api/internal/roles"
@@ -59,13 +61,14 @@ func Boot() app.Application {
 				migrations.CreateRoles{},
 				migrations.CreateRoleScopes{},
 				migrations.AddRoleToUsers{},
+				migrations.AddOperatorProfile{},
+				migrations.CreateAccessAudit{},
 			}
 		}).
 		WithCommands(func() []console.Command {
 			return []console.Command{users.CreateAdminCommand{Users: userService()}}
 		}).
 		WithCallback(func() {
-
 			facades.RateLimiter().For("login", func(ctx http.Context) http.Limit {
 				address := ctx.Request().Origin().RemoteAddr
 				if host, _, err := net.SplitHostPort(address); err == nil {
@@ -79,15 +82,19 @@ func Boot() app.Application {
 			router.Get("/health/live", func(ctx http.Context) http.Response {
 				return ctx.Response().Success().Json(http.Json{"status": "ok"})
 			})
-			accounts := userService()
-			permissions := grants.NewService(grants.NewPostgres(facades.Orm()))
-			roleService := roles.NewService(roles.NewPostgres(facades.Orm()), permissions)
-			registerAccessGates(facades.Gate(), permissions)
-			auth.RegisterRoutes(router, auth.NewService(accounts, facades.Hash()))
-			users.RegisterRoutes(router, accounts, auth.Require(users.ReadAbility), auth.Require(auth.SuperAdmin))
+			db, hasher := facades.Orm(), facades.Hash()
+			operators := users.NewService(users.NewPostgres(db), hasher)
+			permissions := grants.NewService(grants.NewPostgres(db))
+			roleService := roles.NewService(roles.NewPostgres(db), permissions)
+			trail := audit.NewService(audit.NewPostgres(db))
 			manage := auth.Require(auth.SuperAdmin)
+			registerAccessGates(facades.Gate(), permissions)
+			auth.RegisterRoutes(router, auth.NewService(operators, hasher, trail))
+			account.RegisterRoutes(router, account.NewService(account.NewPostgres(db), hasher))
+			users.RegisterRoutes(router, operators, auth.Require(users.ReadAbility), manage)
 			roles.RegisterRoutes(router, roleService, manage)
 			grants.RegisterRoutes(router, permissions, manage)
+			audit.RegisterRoutes(router, trail, auth.Require(audit.ReadAbility))
 			scopes.RegisterRoutes(router, scopes.NewService(scopes.NewPostgres(facades.Orm())))
 		}).
 		Create()

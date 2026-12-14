@@ -13,7 +13,7 @@ import (
 
 func RegisterRoutes(router route.Router, service Service) {
 	router.Middleware(middleware.Throttle("login")).Post("/admin/auth/tokens", service.loginHTTP)
-	router.Get("/admin/account/me", profileHTTP)
+
 }
 
 func (s Service) loginHTTP(ctx web.Context) web.Response {
@@ -44,21 +44,21 @@ func (s Service) loginHTTP(ctx web.Context) web.Response {
 	if err != nil {
 		return respondError(ctx, err)
 	}
-	return ctx.Response().Header("Cache-Control", "no-store").Success().Json(token)
-}
-
-func profileHTTP(ctx web.Context) web.Response {
-	user, err := CurrentUser(ctx)
-	if err != nil {
+	if err := s.checkSignIn(ctx, user); err != nil {
 		return respondError(ctx, err)
 	}
-	return ctx.Response().Header("Cache-Control", "no-store").Success().Json(user)
+	if err := s.audit.RecordLogin(ctx, user.ID, user.Username); err != nil {
+		return respondError(ctx, err)
+	}
+	return ctx.Response().Header("Cache-Control", "no-store").Success().Json(token)
 }
 
 func respondError(ctx web.Context, err error) web.AbortableResponse {
 	switch {
 	case errors.Is(err, ErrInvalidCredentials), errors.Is(err, ErrUnauthenticated):
 		return ctx.Response().Header("WWW-Authenticate", "Bearer").NoContent(http.StatusUnauthorized)
+	case errors.Is(err, ErrSessionRenewal):
+		return ctx.Response().Header("Retry-After", "1").NoContent(http.StatusServiceUnavailable)
 	case errors.Is(err, users.ErrUnavailable):
 		return ctx.Response().NoContent(http.StatusServiceUnavailable)
 	default:

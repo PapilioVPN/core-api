@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/PapilioVPN/core-api/internal/audit"
 	"github.com/goravel/framework/contracts/database/db"
 	"github.com/goravel/framework/contracts/database/orm"
 	goravelerrors "github.com/goravel/framework/errors"
@@ -60,7 +61,9 @@ func (p Postgres) Create(ctx context.Context, scope *Scope) error {
 	if p.db == nil {
 		return ErrUnavailable
 	}
-	err := p.db.WithContext(ctx).Query().Create(scope)
+	err := audit.Transaction(ctx, p.db, func(tx orm.Query) error {
+		return tx.Create(scope)
+	})
 	var conflict *pgconn.PgError
 	if errors.As(err, &conflict) && conflict.ConstraintName == "scopes_key_unique" {
 		return ErrKeyTaken
@@ -82,23 +85,27 @@ func (p Postgres) Update(ctx context.Context, id int64, patch Patch) error {
 	if patch.IsActive != nil {
 		columns["is_active"] = *patch.IsActive
 	}
-	result, err := p.db.WithContext(ctx).Query().Model(&Scope{}).Where("id", id).Update(columns)
-	return mutationResult(result, err)
+	return audit.Transaction(ctx, p.db, func(tx orm.Query) error {
+		result, err := tx.Model(&Scope{}).Where("id", id).Update(columns)
+		return checkWrite(result, err)
+	})
 }
 
 func (p Postgres) Delete(ctx context.Context, id int64) error {
 	if p.db == nil {
 		return ErrUnavailable
 	}
-	result, err := p.db.WithContext(ctx).Query().Where("id", id).Delete(&Scope{})
-	var constraint *pgconn.PgError
-	if errors.As(err, &constraint) && constraint.Code == "23503" {
-		return ErrInUse
-	}
-	return mutationResult(result, err)
+	return audit.Transaction(ctx, p.db, func(tx orm.Query) error {
+		result, err := tx.Where("id", id).Delete(&Scope{})
+		var constraint *pgconn.PgError
+		if errors.As(err, &constraint) && constraint.Code == "23503" {
+			return ErrInUse
+		}
+		return checkWrite(result, err)
+	})
 }
 
-func mutationResult(result *db.Result, err error) error {
+func checkWrite(result *db.Result, err error) error {
 	if err != nil {
 		return err
 	}

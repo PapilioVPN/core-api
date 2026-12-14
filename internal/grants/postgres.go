@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/PapilioVPN/core-api/internal/audit"
 	"github.com/goravel/framework/contracts/database/db"
 	"github.com/goravel/framework/contracts/database/orm"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -56,7 +57,9 @@ func (p Postgres) Attach(ctx context.Context, roleID, scopeID int64, mask Permis
 	if p.db == nil {
 		return ErrUnavailable
 	}
-	err := p.db.WithContext(ctx).Query().Create(&roleScope{RoleID: roleID, ScopeID: scopeID, Permissions: mask})
+	err := audit.Transaction(ctx, p.db, func(tx orm.Query) error {
+		return tx.Create(&roleScope{RoleID: roleID, ScopeID: scopeID, Permissions: mask})
+	})
 	var conflict *pgconn.PgError
 	if errors.As(err, &conflict) {
 		switch conflict.Code {
@@ -73,16 +76,20 @@ func (p Postgres) Update(ctx context.Context, roleID, scopeID int64, mask Permis
 	if p.db == nil {
 		return ErrUnavailable
 	}
-	result, err := p.db.WithContext(ctx).Query().Model(&roleScope{}).Where("role_id", roleID).Where("scope_id", scopeID).Update("permissions", mask)
-	return checkWrite(result, err)
+	return audit.Transaction(ctx, p.db, func(tx orm.Query) error {
+		result, err := tx.Model(&roleScope{}).Where("role_id", roleID).Where("scope_id", scopeID).Update("permissions", mask)
+		return checkWrite(result, err)
+	})
 }
 
 func (p Postgres) Detach(ctx context.Context, roleID, scopeID int64) error {
 	if p.db == nil {
 		return ErrUnavailable
 	}
-	result, err := p.db.WithContext(ctx).Query().Where("role_id", roleID).Where("scope_id", scopeID).Delete(&roleScope{})
-	return checkWrite(result, err)
+	return audit.Transaction(ctx, p.db, func(tx orm.Query) error {
+		result, err := tx.Where("role_id", roleID).Where("scope_id", scopeID).Delete(&roleScope{})
+		return checkWrite(result, err)
+	})
 }
 
 func (p Postgres) Allows(ctx context.Context, roleID int64, scope string, permission Permission) (bool, error) {
