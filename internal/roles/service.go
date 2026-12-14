@@ -42,7 +42,7 @@ func (s Service) Get(ctx context.Context, id int64) (Detail, error) {
 	if err != nil {
 		return Detail{}, err
 	}
-	scopes, err := s.grants.ListForRole(ctx, id)
+	scopes, err := s.grants.List(ctx, id)
 	return Detail{Role: role, Scopes: scopes}, err
 }
 

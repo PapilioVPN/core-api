@@ -142,7 +142,7 @@ func (s Service) batchActiveHTTP(ctx web.Context) web.Response {
 	if input.IsActive == nil {
 		return ctx.Response().NoContent(http.StatusUnprocessableEntity)
 	}
-	if err := s.SetBatchActive(ctx, input.IDs, *input.IsActive); err != nil {
+	if err := s.SetActive(ctx, input.IDs, *input.IsActive); err != nil {
 		return respondError(ctx, err)
 	}
 	return ctx.Response().NoContent()

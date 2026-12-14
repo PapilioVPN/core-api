@@ -127,7 +127,7 @@ func (s Service) Update(ctx context.Context, id int64, patch Patch) (User, error
 			if err := protectAdmin(ctx, repo, []int64{id}); err != nil {
 				return err
 			}
-			next := NextSessionCutoff()
+			next := SessionCutoff()
 			cutoff = &next
 		}
 		if err := repo.Update(ctx, id, patch, cutoff); err != nil {
@@ -140,7 +140,7 @@ func (s Service) Update(ctx context.Context, id int64, patch Patch) (User, error
 	return user, err
 }
 
-func (s Service) SetBatchActive(ctx context.Context, ids []int64, active bool) error {
+func (s Service) SetActive(ctx context.Context, ids []int64, active bool) error {
 	ids, err := batchIDs(ids)
 	if err != nil {
 		return err
@@ -151,7 +151,7 @@ func (s Service) SetBatchActive(ctx context.Context, ids []int64, active bool) e
 			if err := protectAdmin(ctx, repo, ids); err != nil {
 				return err
 			}
-			next := NextSessionCutoff()
+			next := SessionCutoff()
 			cutoff = &next
 		}
 		return repo.SetActive(ctx, ids, active, cutoff)
@@ -241,5 +241,5 @@ func trimmed(value *string) *string {
 	return &text
 }
 
-// NextSessionCutoff advances past tokens issued in the current JWT second.
-func NextSessionCutoff() time.Time { return time.Now().UTC().Truncate(time.Second).Add(time.Second) }
+// SessionCutoff advances past tokens issued in the current JWT second.
+func SessionCutoff() time.Time { return time.Now().UTC().Truncate(time.Second).Add(time.Second) }

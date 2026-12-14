@@ -14,7 +14,7 @@ import (
 
 const SuperAdmin = "super-admin"
 
-func RegisterSuperAdminGate(g access.Gate) {
+func RegisterGate(g access.Gate) {
 	g.Define(SuperAdmin, func(_ context.Context, args map[string]any) access.Response {
 		user, ok := args["user"].(users.User)
 		if ok && user.IsSuperAdmin {

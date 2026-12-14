@@ -39,7 +39,7 @@ type grantRow struct {
 	Mask     Permission `gorm:"column:permissions"`
 }
 
-func (p Postgres) ListForRole(ctx context.Context, roleID int64) ([]grantRow, error) {
+func (p Postgres) List(ctx context.Context, roleID int64) ([]grantRow, error) {
 	if p.db == nil {
 		return nil, ErrUnavailable
 	}

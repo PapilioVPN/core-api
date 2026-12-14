@@ -66,7 +66,7 @@ func Boot() app.Application {
 			}
 		}).
 		WithCommands(func() []console.Command {
-			return []console.Command{users.CreateAdminCommand{Users: userService()}}
+			return []console.Command{users.AdminCmd{Users: userService()}}
 		}).
 		WithCallback(func() {
 			facades.RateLimiter().For("login", func(ctx http.Context) http.Limit {

@@ -13,7 +13,7 @@ import (
 )
 
 func registerAccessGates(g access.Gate, permissions grants.Service) {
-	auth.RegisterSuperAdminGate(g)
+	auth.RegisterGate(g)
 	g.Define(users.ReadAbility, readGate(permissions, "users"))
 	g.Define(audit.ReadAbility, readGate(permissions, "audit"))
 }

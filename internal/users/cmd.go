@@ -7,21 +7,21 @@ import (
 	"github.com/goravel/framework/contracts/console/command"
 )
 
-type CreateAdminCommand struct {
+type AdminCmd struct {
 	Users Service
 }
 
-func (CreateAdminCommand) Signature() string { return "admin:create" }
+func (AdminCmd) Signature() string { return "admin:create" }
 
-func (CreateAdminCommand) Description() string { return "Create a super administrator" }
+func (AdminCmd) Description() string { return "Create a super administrator" }
 
-func (CreateAdminCommand) Extend() command.Extend {
+func (AdminCmd) Extend() command.Extend {
 	return command.Extend{Flags: []command.Flag{
 		&command.StringFlag{Name: "username", Usage: "Username for the new administrator", Required: true},
 	}}
 }
 
-func (c CreateAdminCommand) Handle(ctx console.Context) error {
+func (c AdminCmd) Handle(ctx console.Context) error {
 	password, err := ctx.Secret("Password")
 	if err != nil {
 		return err

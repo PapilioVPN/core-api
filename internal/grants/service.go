@@ -19,8 +19,8 @@ func NewService(repo Postgres) Service {
 	return Service{repo: repo}
 }
 
-func (s Service) ListForRole(ctx context.Context, roleID int64) ([]Grant, error) {
-	rows, err := s.repo.ListForRole(ctx, roleID)
+func (s Service) List(ctx context.Context, roleID int64) ([]Grant, error) {
+	rows, err := s.repo.List(ctx, roleID)
 	if err != nil {
 		return nil, err
 	}

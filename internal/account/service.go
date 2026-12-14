@@ -34,5 +34,5 @@ func (s Service) ChangePassword(ctx context.Context, user users.User, input Pass
 	if err != nil {
 		return err
 	}
-	return s.repo.ChangePassword(audit.WithActor(ctx, user.ID, user.Username), user.ID, user.PasswordHash, digest, users.NextSessionCutoff())
+	return s.repo.ChangePassword(audit.WithActor(ctx, user.ID, user.Username), user.ID, user.PasswordHash, digest, users.SessionCutoff())
 }
