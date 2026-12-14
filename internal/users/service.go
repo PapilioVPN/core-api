@@ -43,3 +43,11 @@ func (s Service) CreateSuperAdmin(ctx context.Context, username, password string
 func (s Service) FindByUsername(ctx context.Context, username string) (User, error) {
 	return s.repo.FindByUsername(ctx, strings.ToLower(strings.TrimSpace(username)))
 }
+
+func (s Service) Get(ctx context.Context, id int64) (User, error) {
+	return s.repo.Find(ctx, id)
+}
+
+func (s Service) AssignRole(ctx context.Context, userID, roleID int64) error {
+	return s.repo.AssignRole(ctx, userID, roleID)
+}

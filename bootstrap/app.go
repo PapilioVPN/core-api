@@ -53,6 +53,7 @@ func Boot() app.Application {
 				migrations.CreateScopes{},
 				migrations.CreateRoles{},
 				migrations.CreateRoleScopes{},
+				migrations.AddRoleToUsers{},
 			}
 		}).
 		WithCommands(func() []console.Command {
@@ -75,8 +76,9 @@ func Boot() app.Application {
 			})
 			accounts := userService()
 			roleService := roles.NewService(roles.NewPostgres(facades.Orm()))
-			auth.RegisterSuperAdminGate(facades.Gate())
+			registerAccessGates(facades.Gate(), roleService)
 			auth.RegisterRoutes(router, auth.NewService(accounts, facades.Hash()))
+			users.RegisterRoutes(router, accounts, auth.Require(users.ReadAbility), auth.Require(auth.SuperAdmin))
 			roles.RegisterRoutes(router, roleService)
 			scopes.RegisterRoutes(router, scopes.NewService(scopes.NewPostgres(facades.Orm())))
 		}).
