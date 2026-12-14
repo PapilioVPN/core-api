@@ -17,5 +17,5 @@ func RegisterAccess(router route.Router, pool *pgxpool.Pool, authenticate web.Mi
 	userService := users.NewService(users.NewRepository(pool), roleService)
 	roles.RegisterRoutes(admin, roleService)
 	users.RegisterRoutes(admin, userService)
-	scopes.RegisterRoutes(admin, scopes.NewService(scopes.NewRepository(pool)))
+	scopes.RegisterRoutes(admin, scopes.NewService(pool))
 }

@@ -4,16 +4,20 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/PapilioVPN/core-api/internal/auth"
 	"github.com/PapilioVPN/core-api/internal/identity"
 	"github.com/PapilioVPN/core-api/internal/paging"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Service struct {
 	repo *Repository
+	pool *pgxpool.Pool
 }
 
-func NewService(repo *Repository) *Service {
-	return &Service{repo: repo}
+func NewService(pool *pgxpool.Pool) *Service {
+	return &Service{repo: NewRepository(pool), pool: pool}
 }
 
 type ResultPage struct {
@@ -65,7 +69,41 @@ func (s *Service) Update(ctx context.Context, actor identity.Actor, id int64, in
 	if in.Title == nil && !in.SetDescription && in.IsActive == nil {
 		return Scope{}, ErrEmptyEdit
 	}
-	return s.repo.Update(ctx, id, in)
+	if in.IsActive == nil {
+		return s.repo.Update(ctx, id, in)
+	}
+	var scope Scope
+	err := pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.Serializable}, func(tx pgx.Tx) error {
+		repo := NewRepository(tx)
+		before, err := repo.Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		if before.IsActive != *in.IsActive {
+			assigned, err := repo.hasGrants(ctx, id)
+			if err != nil {
+				return err
+			}
+			if assigned {
+				current, err := auth.NewRepository(tx).SessionActor(ctx, actor)
+				if err != nil {
+					return err
+				}
+				if err := current.RequireAccess(identity.Update); err != nil {
+					return err
+				}
+				if !current.SuperAdmin {
+					return identity.ErrForbidden
+				}
+			}
+		}
+		scope, err = repo.Update(ctx, id, in)
+		return err
+	})
+	if err != nil {
+		return Scope{}, err
+	}
+	return scope, nil
 }
 
 func (s *Service) Delete(ctx context.Context, actor identity.Actor, id int64) (Scope, error) {

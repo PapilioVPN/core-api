@@ -7,7 +7,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 var (
@@ -19,13 +18,20 @@ var (
 	updateSQL string
 	//go:embed sql/delete.sql
 	deleteSQL string
+	//go:embed sql/has_grants.sql
+	hasGrantsSQL string
 )
 
-type Repository struct {
-	db *pgxpool.Pool
+type database interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
-func NewRepository(db *pgxpool.Pool) *Repository {
+type Repository struct {
+	db database
+}
+
+func NewRepository(db database) *Repository {
 	return &Repository{db: db}
 }
 
@@ -53,6 +59,12 @@ func (r *Repository) Delete(ctx context.Context, id int64) (Scope, error) {
 		return Scope{}, ErrAssigned
 	}
 	return scope, err
+}
+
+func (r *Repository) hasGrants(ctx context.Context, id int64) (bool, error) {
+	var exists bool
+	err := r.db.QueryRow(ctx, hasGrantsSQL, id).Scan(&exists)
+	return exists, err
 }
 
 func scanScope(row pgx.Row) (Scope, error) {
