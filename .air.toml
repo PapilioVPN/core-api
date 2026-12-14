@@ -1,0 +1,12 @@
+root = "."
+tmp_dir = ".air"
+
+[build]
+cmd = "go build -p=2 -o ./.air/core-api ."
+entrypoint = ["./.air/core-api"]
+include_ext = ["go", "sql", "yaml"]
+exclude_dir = [".air", ".codex", ".git"]
+exclude_regex = ["_test\\.go$"]
+delay = 500
+send_interrupt = true
+kill_delay = "1s"
